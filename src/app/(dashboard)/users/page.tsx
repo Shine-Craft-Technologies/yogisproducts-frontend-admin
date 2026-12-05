@@ -51,6 +51,7 @@ export default function UsersPage() {
   const [result, setResult] = useState<PaginatedResult<UserProfileDto> | null>(null);
   const [isLoading, startTransition] = useTransition();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [searchInput, setSearchInput] = useState("");
   const [q, setQ] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>(ROLE_FILTER_ALL);
@@ -78,7 +79,7 @@ export default function UsersPage() {
       try {
         const data = await api.get<PaginatedResult<UserProfileDto>>("/admin/users", {
           page,
-          pageSize: PAGE_SIZE,
+          pageSize,
           q: q || undefined,
           role: roleFilter === ROLE_FILTER_ALL ? undefined : roleFilter,
         });
@@ -90,7 +91,7 @@ export default function UsersPage() {
       }
     });
     return () => controller.abort();
-  }, [page, q, roleFilter, reloadToken]);
+  }, [page, pageSize, q, roleFilter, reloadToken]);
 
   const users = result?.items ?? [];
 
@@ -172,13 +173,29 @@ export default function UsersPage() {
             </Table>
           )}
 
-          {result && result.total > PAGE_SIZE && (
-            <div className="flex items-center justify-between pt-4">
+          {result && result.total > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
               <p className="text-sm text-muted-foreground">
                 Page {result.page} of {Math.max(1, Math.ceil(result.total / result.pageSize))} ·{" "}
                 {result.total} users
               </p>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={(v) => {
+                    setPageSize(Number(v));
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="h-8 w-[110px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">10 / page</SelectItem>
+                    <SelectItem value="20">20 / page</SelectItem>
+                    <SelectItem value="50">50 / page</SelectItem>
+                  </SelectContent>
+                </Select>
                 <Button
                   variant="outline"
                   size="sm"
