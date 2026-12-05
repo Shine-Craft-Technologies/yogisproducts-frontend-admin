@@ -201,3 +201,18 @@ export async function uploadMedia(file: File, scope: MediaUploadScope): Promise<
 
   return publicUrl;
 }
+
+/** Fetches all pages of a paginated endpoint sequentially until `hasMore` is false. */
+export async function fetchAllPages<T>(path: string, pageSize = 100): Promise<T[]> {
+  const all: T[] = [];
+  let page = 1;
+  while (true) {
+    const data = await api.get<PaginatedResult<T>>(path, { page, pageSize });
+    all.push(...data.items);
+    if (!data.hasMore || data.items.length === 0 || all.length >= data.total) {
+      break;
+    }
+    page += 1;
+  }
+  return all;
+}

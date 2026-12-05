@@ -33,7 +33,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { api, ApiError, type PaginatedResult } from "@/lib/api-client";
+import { api, ApiError, fetchAllPages } from "@/lib/api-client";
 import type { ProductSummary } from "@/types/catalog";
 import { useCategories } from "../_components/use-categories";
 import { ProductFormDialog } from "./_components/product-form-dialog";
@@ -67,11 +67,8 @@ export default function ProductsPage() {
   const [deleting, setDeleting] = useState(false);
 
   function load() {
-    // GET /admin/products has no text-search param — fetch the backend's max
-    // page size and do search/filter/pagination client-side over that set.
-    api
-      .get<PaginatedResult<ProductSummary>>("/admin/products", { pageSize: 100 })
-      .then((data) => setProducts(data.items))
+    fetchAllPages<ProductSummary>("/admin/products", 100)
+      .then((items) => setProducts(items))
       .catch((err: unknown) => {
         toast.error(err instanceof ApiError ? err.message : "Failed to load products");
       })

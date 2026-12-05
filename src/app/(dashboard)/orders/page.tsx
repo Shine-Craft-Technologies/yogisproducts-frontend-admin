@@ -86,7 +86,19 @@ export default function OrdersPage() {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   const [orderNumberInput, setOrderNumberInput] = useState("");
+  const [debouncedOrderNumber, setDebouncedOrderNumber] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<OrderSummaryDto | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const trimmed = orderNumberInput.trim();
+      setDebouncedOrderNumber((prev) => {
+        if (prev !== trimmed) setPage(1);
+        return trimmed;
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [orderNumberInput]);
 
   // Reset to page 1 whenever the server-side filter changes, computed during
   // render (React's recommended alternative to a dedicated reset effect).
@@ -104,6 +116,7 @@ export default function OrdersPage() {
           page,
           pageSize: PAGE_SIZE,
           status: statusFilter === "all" ? undefined : statusFilter,
+          orderNumber: debouncedOrderNumber || undefined,
         });
         if (!controller.signal.aborted) setResult(data);
       } catch (err) {
@@ -113,18 +126,9 @@ export default function OrdersPage() {
       }
     });
     return () => controller.abort();
-  }, [page, statusFilter]);
+  }, [page, statusFilter, debouncedOrderNumber]);
 
-  // admin-bff's OrderSearchQueryDto has no order-number field (and its
-  // service layer only forwards page/pageSize/status upstream even for the
-  // fields it does validate) — order-number search isn't supported
-  // server-side, so this filters only the already-loaded page client-side.
-  const visibleItems = useMemo(() => {
-    if (!result) return [];
-    const needle = orderNumberInput.trim().toLowerCase();
-    if (!needle) return result.items;
-    return result.items.filter((o) => o.orderNumber.toLowerCase().includes(needle));
-  }, [result, orderNumberInput]);
+  const visibleItems = result?.items ?? [];
 
   const totalPages = useMemo(
     () => (result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1),

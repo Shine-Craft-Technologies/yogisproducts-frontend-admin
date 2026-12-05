@@ -26,7 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { api, ApiError, type PaginatedResult } from "@/lib/api-client";
+import { api, ApiError, fetchAllPages } from "@/lib/api-client";
 
 interface NewsletterSubscriber {
   email: string;
@@ -60,13 +60,9 @@ export default function NewsletterPage() {
 
   useEffect(() => {
     let cancelled = false;
-    api
-      .get<PaginatedResult<NewsletterSubscriber>>("/admin/newsletter/subscribers", {
-        page: 1,
-        pageSize: 50,
-      })
-      .then((data) => {
-        if (!cancelled) setSubscribers(data.items);
+    fetchAllPages<NewsletterSubscriber>("/admin/newsletter/subscribers", 100)
+      .then((items) => {
+        if (!cancelled) setSubscribers(items);
       })
       .catch((err: unknown) => {
         toast.error(err instanceof ApiError ? err.message : "Failed to load subscribers");

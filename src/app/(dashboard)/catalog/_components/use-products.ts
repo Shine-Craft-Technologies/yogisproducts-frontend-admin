@@ -3,13 +3,12 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { api, ApiError, type PaginatedResult } from "@/lib/api-client";
+import { ApiError, fetchAllPages } from "@/lib/api-client";
 import type { ProductSummary } from "@/types/catalog";
 
 /**
- * Fetches a large page of product summaries (backend max pageSize is 100) for
- * use in picker components (kits/scenes/curations). GET /admin/products has
- * no text-search param, so pickers filter this client-side too.
+ * Fetches all product summaries across backend pages for use in picker
+ * components (kits/scenes/curations).
  */
 export function useProducts() {
   const [products, setProducts] = useState<ProductSummary[]>([]);
@@ -17,10 +16,9 @@ export function useProducts() {
 
   useEffect(() => {
     let cancelled = false;
-    api
-      .get<PaginatedResult<ProductSummary>>("/admin/products", { pageSize: 100 })
-      .then((data) => {
-        if (!cancelled) setProducts(data.items);
+    fetchAllPages<ProductSummary>("/admin/products", 100)
+      .then((items) => {
+        if (!cancelled) setProducts(items);
       })
       .catch((err: unknown) => {
         toast.error(err instanceof ApiError ? err.message : "Failed to load products");
