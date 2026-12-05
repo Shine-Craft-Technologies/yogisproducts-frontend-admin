@@ -186,7 +186,7 @@ export default function CredentialsPage() {
                       id="smtp-host"
                       value={smtpHost}
                       onChange={(e) => setSmtpHost(e.target.value)}
-                      placeholder="smtp.zoho.in"
+                      placeholder="smtp.example.com"
                       required
                     />
                   </div>
@@ -225,7 +225,7 @@ export default function CredentialsPage() {
                       id="smtp-user"
                       value={smtpUser}
                       onChange={(e) => setSmtpUser(e.target.value)}
-                      placeholder="info@chronexa.sbs"
+                      placeholder="no-reply@example.com"
                       required
                     />
                   </div>
@@ -251,7 +251,7 @@ export default function CredentialsPage() {
                     id="smtp-from"
                     value={smtpFrom}
                     onChange={(e) => setSmtpFrom(e.target.value)}
-                    placeholder="info@chronexa.sbs"
+                    placeholder="no-reply@example.com"
                     required
                   />
                 </div>
