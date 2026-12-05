@@ -16,6 +16,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -34,6 +41,10 @@ const EXCERPT_LENGTH = 140;
 
 export default function ReviewsPage() {
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -42,10 +53,24 @@ export default function ReviewsPage() {
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
     api
-      .get<PaginatedResult<Review> | Review[]>("/admin/reviews/pending")
+      .get<PaginatedResult<Review> | Review[]>("/admin/reviews/pending", {
+        page,
+        pageSize,
+      })
       .then((data) => {
-        if (!cancelled) setReviews(Array.isArray(data) ? data : data.items);
+        if (!cancelled) {
+          if (Array.isArray(data)) {
+            setReviews(data);
+            setTotal(data.length);
+            setHasMore(false);
+          } else {
+            setReviews(data.items);
+            setTotal(data.total);
+            setHasMore(data.hasMore);
+          }
+        }
       })
       .catch((err: unknown) => {
         const message = err instanceof ApiError ? err.message : "Failed to load reviews";
@@ -58,7 +83,7 @@ export default function ReviewsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [page, pageSize]);
 
   const toggleExpand = (id: string) => {
     setExpanded((prev) => {
@@ -87,7 +112,7 @@ export default function ReviewsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">Reviews</h1>
-        <Badge variant="secondary">{reviews.length} pending</Badge>
+        <Badge variant="secondary">{total} pending</Badge>
       </div>
 
       <Card>
@@ -173,6 +198,48 @@ export default function ReviewsPage() {
                 })}
               </TableBody>
             </Table>
+          )}
+
+          {!loading && !error && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+              <p className="text-sm text-muted-foreground">
+                Page {page} of {Math.max(1, Math.ceil(total / pageSize))} · {total} pending
+              </p>
+              <div className="flex items-center gap-2">
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={(v) => {
+                    setPageSize(Number(v));
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="h-8 w-[110px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">10 / page</SelectItem>
+                    <SelectItem value="20">20 / page</SelectItem>
+                    <SelectItem value="50">50 / page</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!hasMore}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>
