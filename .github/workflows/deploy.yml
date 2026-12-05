@@ -16,7 +16,7 @@ jobs:
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
-      - run: bun install --frozen-lockfile && bunx tsc --noEmit
+      - run: bun install --frozen-lockfile && bunx next typegen && bunx tsc --noEmit
 
       - name: Setup SSH
         run: |
