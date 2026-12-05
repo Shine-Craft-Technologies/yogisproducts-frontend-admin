@@ -114,12 +114,10 @@ export default function DashboardPage() {
     };
   }, []);
 
-  const totalRevenue = summary
-    ? summary.ordersByDay.reduce((acc, curr) => acc + curr.revenue, summary.monthlyRevenue)
-    : 0;
+  const totalRevenue = summary ? summary.monthlyRevenue : 0;
 
   const totalOrdersCount = summary
-    ? summary.ordersByDay.reduce((acc, curr) => acc + curr.orders, recentOrders.length)
+    ? summary.ordersByDay.reduce((acc, curr) => acc + curr.orders, 0)
     : 0;
 
   const maxDailyRevenue = summary?.ordersByDay

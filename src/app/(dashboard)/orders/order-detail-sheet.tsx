@@ -71,7 +71,8 @@ function formatShippingAddressLines(addr: Record<string, unknown>): string[] {
   };
   const name = str("fullName") || str("name");
   const phone = str("phone");
-  const line1 = str("line1") || str("addressLine1") || str("street");
+  const line1 =
+    str("addressLine") || str("line1") || str("addressLine1") || str("street");
   const line2 = str("line2") || str("addressLine2") || str("landmark");
   const city = str("city");
   const state = str("state");

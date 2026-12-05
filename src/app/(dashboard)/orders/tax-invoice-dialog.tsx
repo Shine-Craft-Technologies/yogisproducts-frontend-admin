@@ -15,9 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { api, ApiError } from "@/lib/api-client";
 import type { InvoiceDto, InvoiceGstBreakup, OrderSummaryDto } from "@/types/orders";
 
-function formatMoney(amountPaiseOrRupees: number, isPaise = false) {
-  const rupees = isPaise ? amountPaiseOrRupees / 100 : amountPaiseOrRupees;
-  return rupees.toFixed(2);
+function formatMoney(amountRupees: number, _isPaise = false) {
+  return Number(amountRupees || 0).toFixed(2);
 }
 
 function formatDate(isoOrDate: string | Date | undefined) {
