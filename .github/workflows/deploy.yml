@@ -28,7 +28,7 @@ jobs:
       - name: Build adminpanel image
         run: |
           docker build \
-            --build-arg NEXT_PUBLIC_API_URL="http://${{ secrets.DEPLOY_HOST }}:5000" \
+            --build-arg NEXT_PUBLIC_API_URL="${{ vars.NEXT_PUBLIC_API_URL }}" \
             -t ecom/adminpanel:latest \
             .
 
