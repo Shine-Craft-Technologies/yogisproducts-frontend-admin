@@ -164,7 +164,7 @@ export default function OrdersPage() {
           value={orderNumberInput}
           onChange={(e) => setOrderNumberInput(e.target.value)}
           className="max-w-xs"
-          title="Filters only the currently loaded page — the admin API doesn't support order-number search server-side"
+          title="Search orders by order number across all pages"
         />
         <Select
           value={statusFilter}
