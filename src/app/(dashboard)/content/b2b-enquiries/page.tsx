@@ -44,6 +44,10 @@ const STATUS_BADGE_VARIANT: Record<
 
 export default function B2bEnquiriesPage() {
   const [enquiries, setEnquiries] = useState<B2bEnquiry[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -51,10 +55,15 @@ export default function B2bEnquiriesPage() {
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
     api
-      .get<PaginatedResult<B2bEnquiry>>("/admin/b2b-enquiries")
+      .get<PaginatedResult<B2bEnquiry>>("/admin/b2b-enquiries", { page, pageSize })
       .then((data) => {
-        if (!cancelled) setEnquiries(data.items);
+        if (!cancelled) {
+          setEnquiries(data.items);
+          setTotal(data.total);
+          setHasMore(data.hasMore);
+        }
       })
       .catch((err: unknown) => {
         const message = err instanceof ApiError ? err.message : "Failed to load enquiries";
@@ -67,7 +76,7 @@ export default function B2bEnquiriesPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [page, pageSize]);
 
   const updateStatus = async (enquiry: B2bEnquiry, status: B2bEnquiryStatus) => {
     if (status === enquiry.status) return;
@@ -89,7 +98,7 @@ export default function B2bEnquiriesPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">B2B Enquiries</h1>
-        <Badge variant="secondary">{enquiries.length} total</Badge>
+        <Badge variant="secondary">{total} total</Badge>
       </div>
 
       <Card>
@@ -165,6 +174,48 @@ export default function B2bEnquiriesPage() {
                 ))}
               </TableBody>
             </Table>
+          )}
+
+          {!loading && !error && total > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+              <p className="text-sm text-muted-foreground">
+                Page {page} of {Math.max(1, Math.ceil(total / pageSize))} · {total} enquiries
+              </p>
+              <div className="flex items-center gap-2">
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={(v) => {
+                    setPageSize(Number(v));
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="h-8 w-[110px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">10 / page</SelectItem>
+                    <SelectItem value="20">20 / page</SelectItem>
+                    <SelectItem value="50">50 / page</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!hasMore}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>
