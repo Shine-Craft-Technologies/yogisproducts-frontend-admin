@@ -16,6 +16,7 @@ import {
   ScrollText,
   DownloadCloud,
   Mail,
+  KeyRound,
 } from "lucide-react";
 
 export interface NavItem {
@@ -75,6 +76,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { title: "Users", href: "/users", icon: Users },
       { title: "Audit Log", href: "/audit-log", icon: ScrollText },
       { title: "Exports & Backups", href: "/exports", icon: DownloadCloud },
+      { title: "Credentials", href: "/settings/credentials", icon: KeyRound },
     ],
   },
 ];
