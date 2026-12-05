@@ -51,7 +51,8 @@ const promoSchema = z.object({
   minOrder: z.number().min(0).optional(),
   startsAt: z.date().optional(),
   endsAt: z.date().optional(),
-  usageLimit: z.number().int().min(1).optional(),
+  usageLimit: z.number().int().min(1).nullable().optional(),
+  perUserLimit: z.number().int().min(1).nullable().optional(),
   isActive: z.boolean(),
   isReferralBase: z.boolean(),
 });
@@ -67,7 +68,8 @@ function toFormValues(promo?: PromoCode | null): PromoFormValues {
     minOrder: promo?.minOrder ?? undefined,
     startsAt: promo?.startsAt ? new Date(promo.startsAt) : undefined,
     endsAt: promo?.endsAt ? new Date(promo.endsAt) : undefined,
-    usageLimit: promo?.usageLimit ?? undefined,
+    usageLimit: promo?.usageLimit ?? null,
+    perUserLimit: promo ? (promo.perUserLimit ?? null) : 1,
     isActive: promo?.isActive ?? true,
     isReferralBase: promo?.isReferralBase ?? false,
   };
@@ -109,7 +111,8 @@ export function PromoFormDialog({
       minOrder: values.minOrder,
       startsAt: values.startsAt?.toISOString(),
       endsAt: values.endsAt?.toISOString(),
-      usageLimit: values.usageLimit,
+      usageLimit: values.usageLimit ?? null,
+      perUserLimit: values.perUserLimit ?? null,
       isActive: values.isActive,
       isReferralBase: values.isReferralBase,
     };
@@ -241,15 +244,42 @@ export function PromoFormDialog({
                 name="usageLimit"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Usage limit (optional)</FormLabel>
+                    <FormLabel>Total usage limit (blank = unlimited)</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
                         min={1}
                         step={1}
+                        placeholder="Unlimited"
                         value={field.value ?? ""}
                         onChange={(e) =>
-                          field.onChange(e.target.value === "" ? undefined : e.target.valueAsNumber)
+                          field.onChange(
+                            e.target.value === "" ? null : e.target.valueAsNumber,
+                          )
+                        }
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="perUserLimit"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Per-user limit (blank = unlimited)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min={1}
+                        step={1}
+                        placeholder="Unlimited"
+                        value={field.value ?? ""}
+                        onChange={(e) =>
+                          field.onChange(
+                            e.target.value === "" ? null : e.target.valueAsNumber,
+                          )
                         }
                       />
                     </FormControl>

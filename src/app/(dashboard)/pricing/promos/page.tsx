@@ -125,8 +125,13 @@ export default function PromosPage() {
                     <TableCell>{formatDiscount(promo)}</TableCell>
                     <TableCell className="text-muted-foreground">{formatWindow(promo)}</TableCell>
                     <TableCell>
-                      {promo.usedCount}
-                      {promo.usageLimit ? ` / ${promo.usageLimit}` : ""}
+                      <div>
+                        {promo.usedCount}
+                        {promo.usageLimit ? ` / ${promo.usageLimit}` : " / ∞"}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Per user: {promo.perUserLimit ?? "∞"}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-1.5">

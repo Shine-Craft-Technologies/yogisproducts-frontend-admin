@@ -13,6 +13,7 @@ export interface PromoCode {
   startsAt: string | null;
   endsAt: string | null;
   usageLimit: number | null;
+  perUserLimit: number | null;
   usedCount: number;
   isActive: boolean;
   isReferralBase: boolean;
@@ -47,7 +48,8 @@ export interface CreatePromoCodeInput {
   minOrder?: number;
   startsAt?: string;
   endsAt?: string;
-  usageLimit?: number;
+  usageLimit?: number | null;
+  perUserLimit?: number | null;
   isActive?: boolean;
   isReferralBase?: boolean;
 }
