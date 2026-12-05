@@ -1,0 +1,137 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * Brand tokens mirror frontend/src/app/globals.css (Yogis Products' gold/
+ * spiritual palette) so the admin panel reads as the same product, just in
+ * its data-dense/functional register. Structural tokens (secondary, popover,
+ * input, ring, chart-*, sidebar-*) are derived sensibly from the same
+ * palette — the storefront has no admin/sidebar chrome to mirror directly.
+ */
+:root {
+  --background: #fbf9f2;
+  --foreground: #2a2013;
+  --card: #ffffff;
+  --card-foreground: #2a2013;
+  --popover: #ffffff;
+  --popover-foreground: #2a2013;
+  --primary: #c69a2e;
+  --primary-foreground: #2a1a04;
+  --secondary: #f4eeda;
+  --secondary-foreground: #2a2013;
+  --muted: #f4eeda;
+  --muted-foreground: #77694e;
+  --accent: #9a3412;
+  --accent-foreground: #fff8ec;
+  --destructive: #b3261e;
+  --border: #e6dcbf;
+  --input: #e6dcbf;
+  --ring: #c69a2e;
+  --chart-1: #c69a2e;
+  --chart-2: #9a3412;
+  --chart-3: #1f6c9f;
+  --chart-4: #16803c;
+  --chart-5: #77694e;
+  --radius: 0.625rem;
+  --sidebar: #fffdf8;
+  --sidebar-foreground: #2a2013;
+  --sidebar-primary: #c69a2e;
+  --sidebar-primary-foreground: #2a1a04;
+  --sidebar-accent: #f4eeda;
+  --sidebar-accent-foreground: #2a2013;
+  --sidebar-border: #e6dcbf;
+  --sidebar-ring: #c69a2e;
+}
+
+.dark {
+  --background: #18130a;
+  --foreground: #f3ead2;
+  --card: #221b0f;
+  --card-foreground: #f3ead2;
+  --popover: #221b0f;
+  --popover-foreground: #f3ead2;
+  --primary: #e0b34c;
+  --primary-foreground: #241a05;
+  --secondary: #2c2413;
+  --secondary-foreground: #f3ead2;
+  --muted: #2c2413;
+  --muted-foreground: #b7a883;
+  --accent: #d1732f;
+  --accent-foreground: #1f1105;
+  --destructive: #f2a19d;
+  --border: #3c311c;
+  --input: #3c311c;
+  --ring: #e0b34c;
+  --chart-1: #e0b34c;
+  --chart-2: #d1732f;
+  --chart-3: #7cc0f2;
+  --chart-4: #8fc794;
+  --chart-5: #b7a883;
+  --sidebar: #1f1810;
+  --sidebar-foreground: #f3ead2;
+  --sidebar-primary: #e0b34c;
+  --sidebar-primary-foreground: #241a05;
+  --sidebar-accent: #2c2413;
+  --sidebar-accent-foreground: #f3ead2;
+  --sidebar-border: #3c311c;
+  --sidebar-ring: #e0b34c;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}

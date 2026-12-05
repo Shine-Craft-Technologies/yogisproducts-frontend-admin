@@ -1,0 +1,50 @@
+name: Deploy Admin Panel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Typecheck adminpanel
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile && bunx tsc --noEmit
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Build adminpanel image
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_API_URL="http://${{ secrets.DEPLOY_HOST }}:5000" \
+            -t ecom/adminpanel:latest \
+            .
+
+      - name: Ship image & restart adminpanel
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+          REMOTE_DIR: /opt/ecom
+        run: |
+          docker save ecom/adminpanel:latest | gzip -1 | ssh -i ~/.ssh/id_deploy "$TARGET" "gunzip | docker load"
+          ssh -i ~/.ssh/id_deploy "$TARGET" "cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build --remove-orphans adminpanel"
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 15); do
+            code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "http://${{ secrets.DEPLOY_HOST }}:8080/login" || true)
+            [ "$code" = "200" ] && exit 0
+            sleep 3
+          done
+          exit 1

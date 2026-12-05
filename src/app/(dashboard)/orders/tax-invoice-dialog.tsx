@@ -1,0 +1,397 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import { Loader2, Printer, FileText, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { api, ApiError } from "@/lib/api-client";
+import type { InvoiceDto, InvoiceGstBreakup, OrderSummaryDto } from "@/types/orders";
+
+function formatMoney(amountPaiseOrRupees: number, isPaise = false) {
+  const rupees = isPaise ? amountPaiseOrRupees / 100 : amountPaiseOrRupees;
+  return rupees.toFixed(2);
+}
+
+function formatDate(isoOrDate: string | Date | undefined) {
+  if (!isoOrDate) return "";
+  const d = new Date(isoOrDate);
+  if (isNaN(d.getTime())) return "";
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const year = d.getFullYear();
+  return `${day}.${month}.${year}`;
+}
+
+export function TaxInvoiceDialog({
+  open,
+  onOpenChange,
+  order,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  order: OrderSummaryDto | null;
+}) {
+  const [loading, setLoading] = useState(false);
+  const [invoice, setInvoice] = useState<InvoiceDto | null>(null);
+
+  useEffect(() => {
+    if (!open || !order) {
+      setInvoice(null);
+      return;
+    }
+
+    setLoading(true);
+    api
+      .get<InvoiceDto>(`/admin/orders/${order.id}/invoice`)
+      .then((data) => setInvoice(data))
+      .catch((err: unknown) => {
+        toast.error(err instanceof ApiError ? err.message : "Failed to load tax invoice");
+      })
+      .finally(() => setLoading(false));
+  }, [open, order]);
+
+  const gstData = invoice?.gstBreakup as InvoiceGstBreakup | undefined;
+
+  function handlePrint() {
+    window.print();
+  }
+
+  const invoiceDateStr = gstData?.invoiceDateFormatted || formatDate(invoice?.issuedAt || order?.createdAt);
+
+  const due = new Date(invoice?.issuedAt || order?.createdAt || new Date());
+  due.setDate(due.getDate() + 7);
+  const dueDateStr = gstData?.dueDate || formatDate(due);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto print:p-0 print:max-w-full print:m-0 print:border-none print:shadow-none">
+        <DialogHeader className="flex flex-row items-center justify-between border-b pb-3 pr-8 print:hidden">
+          <div className="flex items-center gap-2">
+            <FileText className="h-5 w-5 text-primary" />
+            <DialogTitle>Tax Invoice #{invoice?.invoiceNumber || "..."}</DialogTitle>
+            {gstData?.buyer?.isB2B && (
+              <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">
+                B2B Verified
+              </Badge>
+            )}
+          </div>
+          <Button
+            size="sm"
+            onClick={handlePrint}
+            disabled={loading || !invoice}
+            className="gap-1.5"
+          >
+            <Printer className="h-4 w-4" />
+            Print / Save PDF
+          </Button>
+        </DialogHeader>
+
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-2">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <p className="text-sm">Fetching Tax Invoice &amp; Tax breakup...</p>
+          </div>
+        ) : !invoice || !gstData ? (
+          <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-2">
+            <AlertCircle className="h-8 w-8 text-amber-500" />
+            <p className="text-sm">No invoice found for this order.</p>
+          </div>
+        ) : (
+          <div className="bg-white p-2 sm:p-6 text-black font-sans print:p-0">
+            {/* ── Main Outer Border ────────────────────────────────────────── */}
+            <div className="border-[1.5px] border-black text-[12px] leading-tight text-black bg-white">
+              {/* Header Box */}
+              <div className="grid grid-cols-12 border-b-[1.5px] border-black">
+                {/* Logo Left */}
+                <div className="col-span-7 p-3 flex items-center border-r-[1.5px] border-black">
+                  <div className="relative w-48 h-14">
+                    <Image
+                      src="/invoice/shinecraft-logo.png"
+                      alt="Shine Craft Technologies"
+                      fill
+                      className="object-contain object-left"
+                      priority
+                    />
+                  </div>
+                </div>
+
+                {/* Right Meta (Invoice No, Date, Client Code) */}
+                <div className="col-span-5 p-3 flex flex-col justify-center space-y-1 text-[12px]">
+                  <div className="flex">
+                    <span className="w-28 font-normal">Invoice No.</span>
+                    <span className="w-4">:</span>
+                    <span className="font-semibold">{invoice.invoiceNumber}</span>
+                  </div>
+                  <div className="flex">
+                    <span className="w-28 font-normal">Invoice Date</span>
+                    <span className="w-4">:</span>
+                    <span>{invoiceDateStr}</span>
+                  </div>
+                  <div className="flex">
+                    <span className="w-28 font-normal">Client Code</span>
+                    <span className="w-4">:</span>
+                    <span className="font-semibold">{gstData.clientCode || "CLT"}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Tax Invoice Banner */}
+              <div className="bg-[#b3b3b3] border-b-[1.5px] border-black px-3 py-1 font-bold text-white text-[13px] tracking-wide">
+                Tax Invoice
+              </div>
+
+              {/* Seller and Client Details (2 Columns) */}
+              <div className="grid grid-cols-12 border-b-[1.5px] border-black">
+                {/* Seller Left */}
+                <div className="col-span-6 p-3 border-r-[1.5px] border-black space-y-0.5">
+                  <p className="font-bold text-[13px] mb-1">Shine Craft Technologies,</p>
+                  <p>No. 21, Francis Asisi Street,</p>
+                  <p>Kurusukuppam,</p>
+                  <p>Puducherry - 605001</p>
+                  <p className="pt-1">Contact no: 7200353789</p>
+                  <p>Mail: Solutions@shinecrafttechnologies.com</p>
+                  <p className="pl-8">shinecrafttech@gmail.com</p>
+                  <p className="pt-1">GST no: 34BJVPV4662E1ZM</p>
+                  <p>State Code: 34</p>
+                </div>
+
+                {/* Client Right */}
+                <div className="col-span-6 p-3 space-y-0.5">
+                  <p className="font-bold text-[13px] mb-1">Client&apos;s Details :</p>
+                  <p><strong>Customer Name:</strong> {gstData.buyer.companyName || gstData.buyer.name}</p>
+                  <p>
+                    <strong>Address:</strong> {gstData.buyer.address}
+                  </p>
+                  <p className="pl-16">
+                    {gstData.buyer.city} - {gstData.buyer.pincode}
+                  </p>
+                  <p className="pt-1"><strong>State Code:</strong> {gstData.buyer.stateCode || "34"}</p>
+                  {gstData.buyer.gstin && <p><strong>GST no:</strong> {gstData.buyer.gstin}</p>}
+                  {gstData.buyer.contactPerson && (
+                    <p><strong>Contact Person:</strong> {gstData.buyer.contactPerson}</p>
+                  )}
+                  {gstData.buyer.phone && <p><strong>Contact No:</strong> {gstData.buyer.phone}</p>}
+                </div>
+              </div>
+
+              {/* P.O. and Payment Terms */}
+              <div className="grid grid-cols-12 border-b-[1.5px] border-black">
+                <div className="col-span-6 p-2 border-r-[1.5px] border-black space-y-1">
+                  <div className="flex">
+                    <span className="w-24">P.O. No.</span>
+                    <span className="w-4">:</span>
+                    <span>{gstData.poNumber || ""}</span>
+                  </div>
+                  <div className="flex">
+                    <span className="w-24">P.O. Date</span>
+                    <span className="w-4">:</span>
+                    <span>{gstData.poDate || ""}</span>
+                  </div>
+                </div>
+                <div className="col-span-6 p-2 space-y-1">
+                  <div className="flex">
+                    <span className="w-36">Terms of Payment</span>
+                    <span className="w-4">:</span>
+                    <span>{gstData.termsOfPayment || "One Week from the date of Invoice"}</span>
+                  </div>
+                  <div className="flex">
+                    <span className="w-36">Due Date</span>
+                    <span className="w-4">:</span>
+                    <span>{dueDateStr}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Items Table */}
+              <div className="border-b-[1.5px] border-black">
+                <table className="w-full border-collapse text-[12px]">
+                  <thead>
+                    <tr className="border-b-[1.5px] border-black text-center font-normal">
+                      <th className="border-r-[1.5px] border-black p-1.5 w-12 font-normal">Sl.no.</th>
+                      <th className="border-r-[1.5px] border-black p-1.5 text-left font-normal">Service Description</th>
+                      <th className="border-r-[1.5px] border-black p-1.5 w-24 font-normal">HSN Code</th>
+                      <th className="border-r-[1.5px] border-black p-1.5 w-16 font-normal">Qty</th>
+                      <th className="border-r-[1.5px] border-black p-1.5 w-28 text-right font-normal">Rate</th>
+                      <th className="p-1.5 w-36 text-right font-normal">
+                        <div>Line Amount in</div>
+                        <div>Rupees</div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {gstData.items.map((item, idx) => (
+                      <tr key={idx} className="align-top">
+                        <td className="border-r-[1.5px] border-black p-1.5 text-center">{idx + 1}</td>
+                        <td className="border-r-[1.5px] border-black p-1.5">{item.name}</td>
+                        <td className="border-r-[1.5px] border-black p-1.5 text-center">{item.hsnCode || "9983"}</td>
+                        <td className="border-r-[1.5px] border-black p-1.5 text-center">{item.qty}</td>
+                        <td className="border-r-[1.5px] border-black p-1.5 text-right font-mono">
+                          {formatMoney(item.unitPrice, true)}
+                        </td>
+                        <td className="p-1.5 text-right font-mono">
+                          {formatMoney(item.lineTotal, true)}
+                        </td>
+                      </tr>
+                    ))}
+
+                    {/* Empty spacing rows to mimic format if few items */}
+                    {gstData.items.length < 4 && (
+                      <tr className="h-20">
+                        <td className="border-r-[1.5px] border-black"></td>
+                        <td className="border-r-[1.5px] border-black"></td>
+                        <td className="border-r-[1.5px] border-black"></td>
+                        <td className="border-r-[1.5px] border-black"></td>
+                        <td className="border-r-[1.5px] border-black"></td>
+                        <td></td>
+                      </tr>
+                    )}
+
+                    {/* Subtotal Row */}
+                    <tr className="border-t-[1.5px] border-b-[1.5px] border-black font-normal">
+                      <td colSpan={2} className="border-r-[1.5px] border-black p-1.5">
+                        Total Amount in Rupees
+                      </td>
+                      <td className="border-r-[1.5px] border-black p-1.5"></td>
+                      <td className="border-r-[1.5px] border-black p-1.5 text-center">
+                        {gstData.items.reduce((sum, item) => sum + item.qty, 0)}
+                      </td>
+                      <td className="border-r-[1.5px] border-black p-1.5"></td>
+                      <td className="p-1.5 text-right font-mono">
+                        {formatMoney(gstData.items.reduce((sum, item) => sum + item.lineTotal, 0), true)}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Tax & Discount Calculations */}
+              <div className="border-b-[1.5px] border-black">
+                <table className="w-full border-collapse text-[12px]">
+                  <tbody>
+                    {/* Discount */}
+                    <tr>
+                      <td className="p-1.5 pl-3">Discount</td>
+                      <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
+                        {gstData.discountAmount > 0 ? formatMoney(gstData.discountAmount, true) : ""}
+                      </td>
+                    </tr>
+
+                    {/* Taxable Amount */}
+                    <tr>
+                      <td className="p-1.5 pl-3">Taxable Amount</td>
+                      <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
+                        {formatMoney(gstData.totalTaxableAmount, true)}
+                      </td>
+                    </tr>
+
+                    {/* GST Breakdown (Intrastate vs Interstate) */}
+                    {gstData.isInterState ? (
+                      <>
+                        <tr>
+                          <td className="p-1.5 text-center">IGST 18%</td>
+                          <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
+                            {formatMoney(gstData.totalIgstAmount, true)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td></td>
+                          <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">0.00</td>
+                        </tr>
+                        <tr>
+                          <td></td>
+                          <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">0.00</td>
+                        </tr>
+                      </>
+                    ) : (
+                      <>
+                        <tr>
+                          <td className="p-1.5 text-center">CGST 9%</td>
+                          <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
+                            {formatMoney(gstData.totalCgstAmount, true)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="p-1.5 text-center">SGST 9%</td>
+                          <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
+                            {formatMoney(gstData.totalSgstAmount, true)}
+                          </td>
+                        </tr>
+                      </>
+                    )}
+
+                    {/* Total before commercial rounding */}
+                    <tr>
+                      <td className="p-1.5 pl-3">Total</td>
+                      <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
+                        {formatMoney(gstData.totalBeforeRounding ?? (gstData.totalTaxableAmount + gstData.totalTaxAmount), true)}
+                      </td>
+                    </tr>
+
+                    {/* Commercial Rounding */}
+                    <tr>
+                      <td className="p-1.5 pl-3">Commercial Rounding</td>
+                      <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
+                        {formatMoney(gstData.commercialRounding ?? 0, true)}
+                      </td>
+                    </tr>
+
+                    {/* Invoice Amount Final Row */}
+                    <tr className="border-t-[2px] border-b-[2px] border-black font-bold text-[14px]">
+                      <td className="p-2 pl-3">Invoice Amount</td>
+                      <td className="border-l-[1.5px] border-black p-2 w-36 text-right font-mono">
+                        {formatMoney(gstData.grandTotal, true)}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Amount in Words */}
+              <div className="border-b-[1.5px] border-black p-2.5 pl-3 text-[12px]">
+                <strong>Amount in Words:</strong> {gstData.grandTotalInWords}
+              </div>
+
+              {/* Footer 3 Columns */}
+              <div className="grid grid-cols-12 min-h-32">
+                {/* Left Footer: Declaration & Terms */}
+                <div className="col-span-5 p-2.5 border-r-[1.5px] border-black text-[10px] leading-tight space-y-1">
+                  <p>Certified that the Particulars given above are true and correct and the amount shows the actual price of the services</p>
+                  <p className="font-semibold pt-1">Terms and Conditions</p>
+                  <p>1. Interest @ 3% per month will be charged after due date</p>
+                  <p>2. All disputes are subjected to Puducherry Jurisdction</p>
+                </div>
+
+                {/* Middle Footer: Client Signature */}
+                <div className="col-span-3 p-2 border-r-[1.5px] border-black flex flex-col justify-end text-center">
+                  <p className="font-semibold text-[10px]">Client&apos;s name, Signature, Seal &amp; Date of receipt</p>
+                </div>
+
+                {/* Right Footer: Authorised Signatory */}
+                <div className="col-span-4 p-2 flex flex-col justify-between items-center text-center">
+                  <p className="font-semibold text-[12px]">For Shine Craft Technologies</p>
+                  <div className="relative w-32 h-20 my-1">
+                    <Image
+                      src="/invoice/shinecraft-seal-sign.png"
+                      alt="Authorised Signatory & Seal"
+                      fill
+                      className="object-contain"
+                    />
+                  </div>
+                  <p className="font-semibold text-[11px]">Authorised Signatory</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
