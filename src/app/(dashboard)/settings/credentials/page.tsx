@@ -82,6 +82,8 @@ export default function CredentialsPage() {
   const [smtpUser, setSmtpUser] = useState("");
   const [smtpPass, setSmtpPass] = useState("");
   const [smtpFrom, setSmtpFrom] = useState("");
+  const [testEmailTo, setTestEmailTo] = useState("");
+  const [testingSmtp, setTestingSmtp] = useState(false);
 
   // Razorpay form state
   const [rzpKeyId, setRzpKeyId] = useState("");
@@ -331,6 +333,57 @@ export default function CredentialsPage() {
                   </Button>
                 </div>
               </form>
+
+              <div className="mt-4 border-t pt-4">
+                <Label htmlFor="smtp-test-to" className="text-xs text-muted-foreground">
+                  Send a test email using saved SMTP settings
+                </Label>
+                <div className="mt-1.5 flex gap-2">
+                  <Input
+                    id="smtp-test-to"
+                    type="email"
+                    placeholder="recipient@example.com"
+                    value={testEmailTo}
+                    onChange={(e) => setTestEmailTo(e.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={testingSmtp || !testEmailTo.trim()}
+                    onClick={async () => {
+                      setTestingSmtp(true);
+                      try {
+                        const res = await api.post<{
+                          ok: boolean;
+                          source: string;
+                          host: string;
+                          port: number;
+                          messageId?: string;
+                          error?: string;
+                        }>("/admin/credentials/test-smtp", {
+                          to: testEmailTo.trim(),
+                        });
+                        if (res.ok) {
+                          toast.success(
+                            `Test email sent via ${res.source} (${res.host}:${res.port})`,
+                          );
+                        } else {
+                          toast.error(`SMTP error (${res.host}:${res.port}): ${res.error}`);
+                        }
+                      } catch (err) {
+                        toast.error(
+                          err instanceof ApiError ? err.message : "Test email failed",
+                        );
+                      } finally {
+                        setTestingSmtp(false);
+                      }
+                    }}
+                  >
+                    {testingSmtp && <Loader2 className="mr-2 size-4 animate-spin" />}
+                    Send Test Email
+                  </Button>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
