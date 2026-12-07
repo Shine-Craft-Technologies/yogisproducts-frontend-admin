@@ -84,6 +84,18 @@ export default function CredentialsPage() {
   const [smtpFrom, setSmtpFrom] = useState("");
   const [testEmailTo, setTestEmailTo] = useState("");
   const [testingSmtp, setTestingSmtp] = useState(false);
+  const [smtpTestResult, setSmtpTestResult] = useState<string | null>(null);
+  const [logs, setLogs] = useState<
+    Array<{
+      id: string;
+      channel: string;
+      templateKey: string;
+      recipient: string;
+      status: string;
+      error?: string | null;
+      createdAt: string;
+    }>
+  >([]);
 
   // Razorpay form state
   const [rzpKeyId, setRzpKeyId] = useState("");
@@ -115,6 +127,20 @@ export default function CredentialsPage() {
       api
         .get<SellerConfig>("/admin/orders/seller-config")
         .then(setSeller)
+        .catch(() => undefined),
+      api
+        .get<
+          Array<{
+            id: string;
+            channel: string;
+            templateKey: string;
+            recipient: string;
+            status: string;
+            error?: string | null;
+            createdAt: string;
+          }>
+        >("/admin/credentials/logs")
+        .then(setLogs)
         .catch(() => undefined),
     ])
       .catch((err: unknown) => {
@@ -352,22 +378,31 @@ export default function CredentialsPage() {
                     disabled={testingSmtp || !testEmailTo.trim()}
                     onClick={async () => {
                       setTestingSmtp(true);
+                      setSmtpTestResult(null);
                       try {
                         const res = await api.post<{
                           ok: boolean;
                           source: string;
                           host: string;
                           port: number;
+                          from?: string;
                           messageId?: string;
+                          accepted?: string[];
+                          rejected?: string[];
+                          response?: string;
                           error?: string;
                         }>("/admin/credentials/test-smtp", {
                           to: testEmailTo.trim(),
                         });
                         if (res.ok) {
+                          setSmtpTestResult(
+                            `Accepted: ${(res.accepted ?? []).join(", ") || "none"} · Rejected: ${(res.rejected ?? []).join(", ") || "none"} · Response: ${res.response ?? "OK"}`,
+                          );
                           toast.success(
                             `Test email sent via ${res.source} (${res.host}:${res.port})`,
                           );
                         } else {
+                          setSmtpTestResult(`Error: ${res.error}`);
                           toast.error(`SMTP error (${res.host}:${res.port}): ${res.error}`);
                         }
                       } catch (err) {
@@ -383,6 +418,11 @@ export default function CredentialsPage() {
                     Send Test Email
                   </Button>
                 </div>
+                {smtpTestResult && (
+                  <p className="mt-2 rounded bg-muted px-2.5 py-1.5 font-mono text-xs text-muted-foreground">
+                    {smtpTestResult}
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -593,6 +633,47 @@ export default function CredentialsPage() {
                   </Button>
                 </div>
               </form>
+            </CardContent>
+          </Card>
+
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="text-base">Recent Notification Logs</CardTitle>
+              <CardDescription>
+                Latest 20 email/SMS dispatches recorded by content-service.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {logs.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No notification logs recorded yet.</p>
+              ) : (
+                <div className="max-h-64 overflow-y-auto rounded-md border">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b bg-muted/50 text-muted-foreground">
+                      <tr>
+                        <th className="px-3 py-2">Template</th>
+                        <th className="px-3 py-2">Recipient</th>
+                        <th className="px-3 py-2">Status</th>
+                        <th className="px-3 py-2">Error / Details</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {logs.map((log) => (
+                        <tr key={log.id}>
+                          <td className="px-3 py-2 font-mono">{log.templateKey}</td>
+                          <td className="px-3 py-2">{log.recipient}</td>
+                          <td className="px-3 py-2">
+                            <Badge variant={log.status === "sent" ? "secondary" : "destructive"}>
+                              {log.status}
+                            </Badge>
+                          </td>
+                          <td className="px-3 py-2 text-muted-foreground">{log.error ?? "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
