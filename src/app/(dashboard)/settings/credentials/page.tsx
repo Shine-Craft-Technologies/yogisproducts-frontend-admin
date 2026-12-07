@@ -129,7 +129,7 @@ export default function CredentialsPage() {
     e.preventDefault();
     setSavingSeller(true);
     try {
-      const updated = await api.put<SellerConfig>("/admin/orders/seller-config", {
+      const updated = await api.patch<SellerConfig>("/admin/orders/seller-config", {
         legalName: seller.legalName,
         tradeName: seller.tradeName,
         address: seller.address,
