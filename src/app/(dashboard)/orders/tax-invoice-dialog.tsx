@@ -120,7 +120,7 @@ export function TaxInvoiceDialog({
                   </div>
                 </div>
 
-                {/* Right Meta (Invoice No, Date, Client Code) */}
+                {/* Right Meta (Invoice No, Date, Order No, Place of Supply) */}
                 <div className="col-span-5 min-w-0 p-3 flex flex-col justify-center space-y-1 text-[12px]">
                   <div className="flex min-w-0">
                     <span className="w-28 shrink-0 font-normal">Invoice No.</span>
@@ -133,9 +133,14 @@ export function TaxInvoiceDialog({
                     <span className="min-w-0 break-words">{invoiceDateStr}</span>
                   </div>
                   <div className="flex min-w-0">
-                    <span className="w-28 shrink-0 font-normal">Client Code</span>
+                    <span className="w-28 shrink-0 font-normal">Order No.</span>
                     <span className="w-4 shrink-0">:</span>
-                    <span className="min-w-0 break-all font-semibold">{gstData.clientCode || "CLT"}</span>
+                    <span className="min-w-0 break-all font-semibold">{invoice.orderNumber || order?.orderNumber || "-"}</span>
+                  </div>
+                  <div className="flex min-w-0">
+                    <span className="w-28 shrink-0 font-normal">Place of Supply</span>
+                    <span className="w-4 shrink-0">:</span>
+                    <span className="min-w-0 break-words">{gstData.placeOfSupply}</span>
                   </div>
                 </div>
               </div>
@@ -166,7 +171,7 @@ export function TaxInvoiceDialog({
 
                 {/* Client Right */}
                 <div className="col-span-6 min-w-0 p-3 space-y-0.5 break-words">
-                  <p className="font-bold text-[13px] mb-1">Client&apos;s Details :</p>
+                  <p className="font-bold text-[13px] mb-1">Bill To / Ship To :</p>
                   <p><strong>Customer Name:</strong> {gstData.buyer.companyName || gstData.buyer.name}</p>
                   <p>
                     <strong>Address:</strong> {gstData.buyer.address}
@@ -176,38 +181,7 @@ export function TaxInvoiceDialog({
                   </p>
                   <p className="pt-1"><strong>State Code:</strong> {gstData.buyer.stateCode || "34"}</p>
                   {gstData.buyer.gstin && <p className="break-all"><strong>GST no:</strong> {gstData.buyer.gstin}</p>}
-                  {gstData.buyer.contactPerson && (
-                    <p><strong>Contact Person:</strong> {gstData.buyer.contactPerson}</p>
-                  )}
                   {gstData.buyer.phone && <p><strong>Contact No:</strong> {gstData.buyer.phone}</p>}
-                </div>
-              </div>
-
-              {/* P.O. and Payment Terms */}
-              <div className="grid grid-cols-12 border-b-[1.5px] border-black">
-                <div className="col-span-6 p-2 border-r-[1.5px] border-black space-y-1">
-                  <div className="flex">
-                    <span className="w-24">P.O. No.</span>
-                    <span className="w-4">:</span>
-                    <span>{gstData.poNumber || ""}</span>
-                  </div>
-                  <div className="flex">
-                    <span className="w-24">P.O. Date</span>
-                    <span className="w-4">:</span>
-                    <span>{gstData.poDate || ""}</span>
-                  </div>
-                </div>
-                <div className="col-span-6 p-2 space-y-1">
-                  <div className="flex">
-                    <span className="w-36">Terms of Payment</span>
-                    <span className="w-4">:</span>
-                    <span>{gstData.termsOfPayment || "One Week from the date of Invoice"}</span>
-                  </div>
-                  <div className="flex">
-                    <span className="w-36">Due Date</span>
-                    <span className="w-4">:</span>
-                    <span>{dueDateStr}</span>
-                  </div>
                 </div>
               </div>
 
@@ -217,7 +191,7 @@ export function TaxInvoiceDialog({
                   <thead>
                     <tr className="border-b-[1.5px] border-black text-center font-normal">
                       <th className="border-r-[1.5px] border-black p-1.5 w-12 font-normal">Sl.no.</th>
-                      <th className="border-r-[1.5px] border-black p-1.5 text-left font-normal">Service Description</th>
+                      <th className="border-r-[1.5px] border-black p-1.5 text-left font-normal">Product Description</th>
                       <th className="border-r-[1.5px] border-black p-1.5 w-24 font-normal">HSN Code</th>
                       <th className="border-r-[1.5px] border-black p-1.5 w-16 font-normal">Qty</th>
                       <th className="border-r-[1.5px] border-black p-1.5 w-28 text-right font-normal">Rate</th>
@@ -258,7 +232,7 @@ export function TaxInvoiceDialog({
                     {/* Subtotal Row */}
                     <tr className="border-t-[1.5px] border-b-[1.5px] border-black font-normal">
                       <td colSpan={2} className="border-r-[1.5px] border-black p-1.5">
-                        Total Amount in Rupees
+                        Items Subtotal (₹)
                       </td>
                       <td className="border-r-[1.5px] border-black p-1.5"></td>
                       <td className="border-r-[1.5px] border-black p-1.5 text-center">
@@ -277,17 +251,34 @@ export function TaxInvoiceDialog({
               <div className="border-b-[1.5px] border-black">
                 <table className="w-full border-collapse text-[12px]">
                   <tbody>
-                    {/* Discount */}
+                    {gstData.discountAmount > 0 && (
+                      <tr>
+                        <td className="p-1.5 pl-3">Discount</td>
+                        <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
+                          -{formatMoney(gstData.discountAmount, true)}
+                        </td>
+                      </tr>
+                    )}
+
                     <tr>
-                      <td className="p-1.5 pl-3">Discount</td>
+                      <td className="p-1.5 pl-3">Shipping</td>
                       <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
-                        {gstData.discountAmount > 0 ? formatMoney(gstData.discountAmount, true) : ""}
+                        {gstData.shippingFee > 0 ? formatMoney(gstData.shippingFee, true) : "0.00"}
                       </td>
                     </tr>
 
+                    {gstData.platformFee > 0 && (
+                      <tr>
+                        <td className="p-1.5 pl-3">Platform Fee</td>
+                        <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
+                          {formatMoney(gstData.platformFee, true)}
+                        </td>
+                      </tr>
+                    )}
+
                     {/* Taxable Amount */}
                     <tr>
-                      <td className="p-1.5 pl-3">Taxable Amount</td>
+                      <td className="p-1.5 pl-3">Taxable Amount (included in items)</td>
                       <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
                         {formatMoney(gstData.totalTaxableAmount, true)}
                       </td>
@@ -295,32 +286,22 @@ export function TaxInvoiceDialog({
 
                     {/* GST Breakdown (Intrastate vs Interstate) */}
                     {gstData.isInterState ? (
-                      <>
-                        <tr>
-                          <td className="p-1.5 text-center">IGST 18%</td>
-                          <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
-                            {formatMoney(gstData.totalIgstAmount, true)}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td></td>
-                          <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">0.00</td>
-                        </tr>
-                        <tr>
-                          <td></td>
-                          <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">0.00</td>
-                        </tr>
-                      </>
+                      <tr>
+                        <td className="p-1.5 pl-3">IGST</td>
+                        <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
+                          {formatMoney(gstData.totalIgstAmount, true)}
+                        </td>
+                      </tr>
                     ) : (
                       <>
                         <tr>
-                          <td className="p-1.5 text-center">CGST 9%</td>
+                          <td className="p-1.5 pl-3">CGST</td>
                           <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
                             {formatMoney(gstData.totalCgstAmount, true)}
                           </td>
                         </tr>
                         <tr>
-                          <td className="p-1.5 text-center">SGST 9%</td>
+                          <td className="p-1.5 pl-3">SGST</td>
                           <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
                             {formatMoney(gstData.totalSgstAmount, true)}
                           </td>
@@ -328,25 +309,18 @@ export function TaxInvoiceDialog({
                       </>
                     )}
 
-                    {/* Total before commercial rounding */}
-                    <tr>
-                      <td className="p-1.5 pl-3">Total</td>
-                      <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
-                        {formatMoney(gstData.totalBeforeRounding ?? (gstData.totalTaxableAmount + gstData.totalTaxAmount), true)}
-                      </td>
-                    </tr>
-
-                    {/* Commercial Rounding */}
-                    <tr>
-                      <td className="p-1.5 pl-3">Commercial Rounding</td>
-                      <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
-                        {formatMoney(gstData.commercialRounding ?? 0, true)}
-                      </td>
-                    </tr>
+                    {Boolean(gstData.commercialRounding) && (
+                      <tr>
+                        <td className="p-1.5 pl-3">Rounding</td>
+                        <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
+                          {formatMoney(gstData.commercialRounding ?? 0, true)}
+                        </td>
+                      </tr>
+                    )}
 
                     {/* Invoice Amount Final Row */}
                     <tr className="border-t-[2px] border-b-[2px] border-black font-bold text-[14px]">
-                      <td className="p-2 pl-3">Invoice Amount</td>
+                      <td className="p-2 pl-3">Invoice Amount (₹)</td>
                       <td className="border-l-[1.5px] border-black p-2 w-36 text-right font-mono">
                         {formatMoney(gstData.grandTotal, true)}
                       </td>
@@ -360,18 +334,18 @@ export function TaxInvoiceDialog({
                 <strong>Amount in Words:</strong> {gstData.grandTotalInWords}
               </div>
 
-              {/* Footer 3 Columns */}
+              {/* Footer 2 Columns */}
               <div className="grid grid-cols-12 min-h-32">
                 {/* Left Footer: Declaration & Terms */}
-                <div className="col-span-5 min-w-0 p-2.5 border-r-[1.5px] border-black text-[10px] leading-tight space-y-1 break-words">
+                <div className="col-span-7 min-w-0 p-2.5 border-r-[1.5px] border-black text-[10px] leading-tight space-y-1 break-words">
                   <p>
                     {gstData.seller?.declarationText ||
-                      "Certified that the Particulars given above are true and correct and the amount shows the actual price of the services"}
+                      "Certified that the particulars given above are true and correct and the amount shows the actual price of the goods described."}
                   </p>
                   <p className="font-semibold pt-1">Terms and Conditions</p>
                   {(
                     gstData.seller?.termsAndConditions ||
-                    "1. Interest @ 3% per month will be charged after due date\n2. All disputes are subjected to Puducherry Jurisdiction"
+                    "1. Goods once sold are subject to our return & refund policy.\n2. All disputes are subject to Puducherry Jurisdiction."
                   )
                     .split("\n")
                     .map((line) => line.trim())
@@ -381,13 +355,8 @@ export function TaxInvoiceDialog({
                     ))}
                 </div>
 
-                {/* Middle Footer: Client Signature */}
-                <div className="col-span-3 min-w-0 p-2 border-r-[1.5px] border-black flex flex-col justify-end text-center">
-                  <p className="font-semibold text-[10px]">Client&apos;s name, Signature, Seal &amp; Date of receipt</p>
-                </div>
-
                 {/* Right Footer: Authorised Signatory */}
-                <div className="col-span-4 min-w-0 p-2 flex flex-col justify-between items-center text-center">
+                <div className="col-span-5 min-w-0 p-2 flex flex-col justify-between items-center text-center">
                   <p className="font-semibold text-[12px]">
                     For {gstData.seller?.tradeName || gstData.seller?.legalName || "Shine Craft Technologies"}
                   </p>
