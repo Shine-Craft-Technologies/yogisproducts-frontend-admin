@@ -18,6 +18,27 @@ function formatMoney(amountRupees: number, _isPaise = false) {
   return Number(amountRupees || 0).toFixed(2);
 }
 
+function numberToWordsINR(amount: number): string {
+  const n = Math.round(amount);
+  if (n <= 0) return "Zero only";
+  const ones = [
+    "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+    "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen",
+  ];
+  const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  const below100 = (x: number) => (x < 20 ? ones[x] : `${tens[Math.floor(x / 10)]}${x % 10 ? " " + ones[x % 10] : ""}`);
+  const below1000 = (x: number) =>
+    x < 100 ? below100(x) : `${ones[Math.floor(x / 100)]} hundred${x % 100 ? " " + below100(x % 100) : ""}`;
+  const parts: string[] = [];
+  let rem = n;
+  if (rem >= 10000000) { parts.push(`${below1000(Math.floor(rem / 10000000))} crore`); rem %= 10000000; }
+  if (rem >= 100000) { parts.push(`${below100(Math.floor(rem / 100000))} lakh`); rem %= 100000; }
+  if (rem >= 1000) { parts.push(`${below100(Math.floor(rem / 1000))} thousand`); rem %= 1000; }
+  if (rem > 0) parts.push(below1000(rem));
+  const text = parts.join(" ").trim();
+  return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase() + " only";
+}
+
 function formatDate(isoOrDate: string | Date | undefined) {
   if (!isoOrDate) return "";
   const d = new Date(isoOrDate);
@@ -309,14 +330,20 @@ export function TaxInvoiceDialog({
                       </>
                     )}
 
-                    {Boolean(gstData.commercialRounding) && (
-                      <tr>
-                        <td className="p-1.5 pl-3">Rounding</td>
-                        <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
-                          {formatMoney(gstData.commercialRounding ?? 0, true)}
-                        </td>
-                      </tr>
-                    )}
+                    {(() => {
+                      const itemsSub = gstData.items.reduce((sum, item) => sum + item.lineTotal, 0);
+                      const computedRounding =
+                        gstData.grandTotal -
+                        (itemsSub - (gstData.discountAmount || 0) + (gstData.shippingFee || 0) + (gstData.platformFee || 0));
+                      return computedRounding !== 0 ? (
+                        <tr>
+                          <td className="p-1.5 pl-3">Rounding</td>
+                          <td className="border-l-[1.5px] border-black p-1.5 w-36 text-right font-mono">
+                            {formatMoney(computedRounding, true)}
+                          </td>
+                        </tr>
+                      ) : null;
+                    })()}
 
                     {/* Invoice Amount Final Row */}
                     <tr className="border-t-[2px] border-b-[2px] border-black font-bold text-[14px]">
@@ -331,7 +358,7 @@ export function TaxInvoiceDialog({
 
               {/* Amount in Words */}
               <div className="border-b-[1.5px] border-black p-2.5 pl-3 text-[12px]">
-                <strong>Amount in Words:</strong> {gstData.grandTotalInWords}
+                <strong>Amount in Words:</strong> {numberToWordsINR(gstData.grandTotal)}
               </div>
 
               {/* Footer 2 Columns */}
