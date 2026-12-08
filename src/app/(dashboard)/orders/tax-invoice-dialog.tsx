@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { Loader2, Printer, FileText, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -104,40 +103,39 @@ export function TaxInvoiceDialog({
             <p className="text-sm">No invoice found for this order.</p>
           </div>
         ) : (
-          <div className="bg-white p-2 sm:p-6 text-black font-sans print:p-0">
+          <div className="overflow-x-auto bg-white p-2 sm:p-6 text-black font-sans print:overflow-visible print:p-0">
             {/* ── Main Outer Border ────────────────────────────────────────── */}
-            <div className="border-[1.5px] border-black text-[12px] leading-tight text-black bg-white">
+            <div className="min-w-[680px] border-[1.5px] border-black text-[12px] leading-tight text-black bg-white print:min-w-0">
               {/* Header Box */}
               <div className="grid grid-cols-12 border-b-[1.5px] border-black">
                 {/* Logo Left */}
-                <div className="col-span-7 p-3 flex items-center border-r-[1.5px] border-black">
-                  <div className="relative w-48 h-14">
-                    <Image
-                      src="/invoice/shinecraft-logo.png"
-                      alt="Shine Craft Technologies"
-                      fill
-                      className="object-contain object-left"
-                      priority
+                <div className="col-span-7 min-w-0 p-3 flex items-center border-r-[1.5px] border-black">
+                  <div className="relative flex h-14 w-48 items-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={gstData.seller?.logoUrl || "/invoice/shinecraft-logo.png"}
+                      alt={gstData.seller?.tradeName || gstData.seller?.legalName || "Seller Logo"}
+                      className="max-h-14 w-auto max-w-full object-contain object-left"
                     />
                   </div>
                 </div>
 
                 {/* Right Meta (Invoice No, Date, Client Code) */}
-                <div className="col-span-5 p-3 flex flex-col justify-center space-y-1 text-[12px]">
-                  <div className="flex">
-                    <span className="w-28 font-normal">Invoice No.</span>
-                    <span className="w-4">:</span>
-                    <span className="font-semibold">{invoice.invoiceNumber}</span>
+                <div className="col-span-5 min-w-0 p-3 flex flex-col justify-center space-y-1 text-[12px]">
+                  <div className="flex min-w-0">
+                    <span className="w-28 shrink-0 font-normal">Invoice No.</span>
+                    <span className="w-4 shrink-0">:</span>
+                    <span className="min-w-0 break-all font-semibold">{invoice.invoiceNumber}</span>
                   </div>
-                  <div className="flex">
-                    <span className="w-28 font-normal">Invoice Date</span>
-                    <span className="w-4">:</span>
-                    <span>{invoiceDateStr}</span>
+                  <div className="flex min-w-0">
+                    <span className="w-28 shrink-0 font-normal">Invoice Date</span>
+                    <span className="w-4 shrink-0">:</span>
+                    <span className="min-w-0 break-words">{invoiceDateStr}</span>
                   </div>
-                  <div className="flex">
-                    <span className="w-28 font-normal">Client Code</span>
-                    <span className="w-4">:</span>
-                    <span className="font-semibold">{gstData.clientCode || "CLT"}</span>
+                  <div className="flex min-w-0">
+                    <span className="w-28 shrink-0 font-normal">Client Code</span>
+                    <span className="w-4 shrink-0">:</span>
+                    <span className="min-w-0 break-all font-semibold">{gstData.clientCode || "CLT"}</span>
                   </div>
                 </div>
               </div>
@@ -150,30 +148,34 @@ export function TaxInvoiceDialog({
               {/* Seller and Client Details (2 Columns) */}
               <div className="grid grid-cols-12 border-b-[1.5px] border-black">
                 {/* Seller Left */}
-                <div className="col-span-6 p-3 border-r-[1.5px] border-black space-y-0.5">
-                  <p className="font-bold text-[13px] mb-1">Shine Craft Technologies,</p>
-                  <p>No. 21, Francis Asisi Street,</p>
-                  <p>Kurusukuppam,</p>
-                  <p>Puducherry - 605001</p>
-                  <p className="pt-1">Contact no: 7200353789</p>
-                  <p>Mail: Solutions@shinecrafttechnologies.com</p>
-                  <p className="pl-8">shinecrafttech@gmail.com</p>
-                  <p className="pt-1">GST no: 34BJVPV4662E1ZM</p>
-                  <p>State Code: 34</p>
+                <div className="col-span-6 min-w-0 p-3 border-r-[1.5px] border-black space-y-0.5 break-words">
+                  <p className="font-bold text-[13px] mb-1">
+                    {gstData.seller?.tradeName || gstData.seller?.legalName || "Shine Craft Technologies"},
+                  </p>
+                  <p>{gstData.seller?.address || "No. 21, Francis Asisi Street, Kurusukuppam"},</p>
+                  <p>
+                    {gstData.seller?.city || "Puducherry"} - {gstData.seller?.pincode || "605001"}
+                  </p>
+                  <p className="pt-1">Contact no: {gstData.seller?.phone || "7200353789"}</p>
+                  <p className="break-all">
+                    Mail: {gstData.seller?.email || "Solutions@shinecrafttechnologies.com"}
+                  </p>
+                  <p className="pt-1">GST no: {gstData.seller?.gstin || "34BJVPV4662E1ZM"}</p>
+                  <p>State Code: {gstData.seller?.stateCode || "34"}</p>
                 </div>
 
                 {/* Client Right */}
-                <div className="col-span-6 p-3 space-y-0.5">
+                <div className="col-span-6 min-w-0 p-3 space-y-0.5 break-words">
                   <p className="font-bold text-[13px] mb-1">Client&apos;s Details :</p>
                   <p><strong>Customer Name:</strong> {gstData.buyer.companyName || gstData.buyer.name}</p>
                   <p>
                     <strong>Address:</strong> {gstData.buyer.address}
                   </p>
-                  <p className="pl-16">
+                  <p className="pl-14">
                     {gstData.buyer.city} - {gstData.buyer.pincode}
                   </p>
                   <p className="pt-1"><strong>State Code:</strong> {gstData.buyer.stateCode || "34"}</p>
-                  {gstData.buyer.gstin && <p><strong>GST no:</strong> {gstData.buyer.gstin}</p>}
+                  {gstData.buyer.gstin && <p className="break-all"><strong>GST no:</strong> {gstData.buyer.gstin}</p>}
                   {gstData.buyer.contactPerson && (
                     <p><strong>Contact Person:</strong> {gstData.buyer.contactPerson}</p>
                   )}
@@ -361,29 +363,63 @@ export function TaxInvoiceDialog({
               {/* Footer 3 Columns */}
               <div className="grid grid-cols-12 min-h-32">
                 {/* Left Footer: Declaration & Terms */}
-                <div className="col-span-5 p-2.5 border-r-[1.5px] border-black text-[10px] leading-tight space-y-1">
-                  <p>Certified that the Particulars given above are true and correct and the amount shows the actual price of the services</p>
+                <div className="col-span-5 min-w-0 p-2.5 border-r-[1.5px] border-black text-[10px] leading-tight space-y-1 break-words">
+                  <p>
+                    {gstData.seller?.declarationText ||
+                      "Certified that the Particulars given above are true and correct and the amount shows the actual price of the services"}
+                  </p>
                   <p className="font-semibold pt-1">Terms and Conditions</p>
-                  <p>1. Interest @ 3% per month will be charged after due date</p>
-                  <p>2. All disputes are subjected to Puducherry Jurisdction</p>
+                  {(
+                    gstData.seller?.termsAndConditions ||
+                    "1. Interest @ 3% per month will be charged after due date\n2. All disputes are subjected to Puducherry Jurisdiction"
+                  )
+                    .split("\n")
+                    .map((line) => line.trim())
+                    .filter(Boolean)
+                    .map((line, i) => (
+                      <p key={i}>{line}</p>
+                    ))}
                 </div>
 
                 {/* Middle Footer: Client Signature */}
-                <div className="col-span-3 p-2 border-r-[1.5px] border-black flex flex-col justify-end text-center">
+                <div className="col-span-3 min-w-0 p-2 border-r-[1.5px] border-black flex flex-col justify-end text-center">
                   <p className="font-semibold text-[10px]">Client&apos;s name, Signature, Seal &amp; Date of receipt</p>
                 </div>
 
                 {/* Right Footer: Authorised Signatory */}
-                <div className="col-span-4 p-2 flex flex-col justify-between items-center text-center">
-                  <p className="font-semibold text-[12px]">For Shine Craft Technologies</p>
-                  <div className="relative w-32 h-20 my-1">
-                    <Image
-                      src="/invoice/shinecraft-seal-sign.png"
-                      alt="Authorised Signatory & Seal"
-                      fill
-                      className="object-contain"
-                    />
-                  </div>
+                <div className="col-span-4 min-w-0 p-2 flex flex-col justify-between items-center text-center">
+                  <p className="font-semibold text-[12px]">
+                    For {gstData.seller?.tradeName || gstData.seller?.legalName || "Shine Craft Technologies"}
+                  </p>
+                  {gstData.seller?.sealUrl || gstData.seller?.signatureUrl ? (
+                    <div className="flex h-20 items-center justify-center gap-2 my-1">
+                      {gstData.seller?.sealUrl && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={gstData.seller.sealUrl}
+                          alt="Company Seal"
+                          className="max-h-18 w-auto max-w-[72px] object-contain"
+                        />
+                      )}
+                      {gstData.seller?.signatureUrl && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={gstData.seller.signatureUrl}
+                          alt="Authorised Signature"
+                          className="max-h-16 w-auto max-w-[96px] object-contain"
+                        />
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex h-20 w-32 items-center justify-center my-1">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/invoice/shinecraft-seal-sign.png"
+                        alt="Authorised Signatory & Seal"
+                        className="max-h-20 w-auto object-contain"
+                      />
+                    </div>
+                  )}
                   <p className="font-semibold text-[11px]">Authorised Signatory</p>
                 </div>
               </div>

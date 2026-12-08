@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Building2, CreditCard, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react";
+import { Building2, CreditCard, KeyRound, Loader2, Mail, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +17,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { api, ApiError } from "@/lib/api-client";
+import { Textarea } from "@/components/ui/textarea";
+import { api, ApiError, uploadMedia } from "@/lib/api-client";
 
 interface MaskedCredentials {
   smtp: {
@@ -51,6 +52,11 @@ interface SellerConfig {
   pan: string;
   email: string;
   phone: string;
+  logoUrl?: string | null;
+  sealUrl?: string | null;
+  signatureUrl?: string | null;
+  declarationText?: string | null;
+  termsAndConditions?: string | null;
   source?: "database" | "default";
   updatedAt?: string | null;
 }
@@ -67,6 +73,11 @@ const EMPTY_SELLER: SellerConfig = {
   pan: "",
   email: "",
   phone: "",
+  logoUrl: null,
+  sealUrl: null,
+  signatureUrl: null,
+  declarationText: "",
+  termsAndConditions: "",
 };
 
 export default function CredentialsPage() {
@@ -105,6 +116,7 @@ export default function CredentialsPage() {
   // Seller / Tax Invoice config state
   const [seller, setSeller] = useState<SellerConfig>(EMPTY_SELLER);
   const [savingSeller, setSavingSeller] = useState(false);
+  const [uploadingAsset, setUploadingAsset] = useState<"logoUrl" | "sealUrl" | "signatureUrl" | null>(null);
 
   function hydrate(view: MaskedCredentials) {
     setData(view);
@@ -167,6 +179,11 @@ export default function CredentialsPage() {
         pan: seller.pan,
         email: seller.email,
         phone: seller.phone,
+        logoUrl: seller.logoUrl ?? null,
+        sealUrl: seller.sealUrl ?? null,
+        signatureUrl: seller.signatureUrl ?? null,
+        declarationText: seller.declarationText ?? null,
+        termsAndConditions: seller.termsAndConditions ?? null,
       });
       setSeller(updated);
       toast.success("Seller invoice details saved to database");
@@ -176,6 +193,23 @@ export default function CredentialsPage() {
       );
     } finally {
       setSavingSeller(false);
+    }
+  }
+
+  async function handleBrandImageUpload(
+    field: "logoUrl" | "sealUrl" | "signatureUrl",
+    file: File | undefined,
+  ) {
+    if (!file) return;
+    setUploadingAsset(field);
+    try {
+      const url = await uploadMedia(file, "invoice");
+      setSeller((prev) => ({ ...prev, [field]: url }));
+      toast.success("Image uploaded — click Save Seller Details to apply");
+    } catch (err: unknown) {
+      toast.error(err instanceof ApiError ? err.message : "Upload failed");
+    } finally {
+      setUploadingAsset(null);
     }
   }
 
@@ -624,6 +658,97 @@ export default function CredentialsPage() {
                     required
                   />
                 </div>
+
+                {(
+                  [
+                    { field: "logoUrl", label: "Company Logo" },
+                    { field: "sealUrl", label: "Company Seal" },
+                    { field: "signatureUrl", label: "Authorised Signature" },
+                  ] as const
+                ).map(({ field, label }) => {
+                  const currentUrl = seller[field];
+                  const isBusy = uploadingAsset === field;
+                  return (
+                    <div key={field} className="space-y-1.5">
+                      <Label>{label}</Label>
+                      <div className="flex items-center gap-3 rounded-lg border p-2.5">
+                        {currentUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={currentUrl}
+                            alt={label}
+                            className="h-12 w-20 rounded border bg-white object-contain p-1"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-20 items-center justify-center rounded border bg-muted/50 text-[11px] text-muted-foreground">
+                            Default
+                          </div>
+                        )}
+                        <div className="flex flex-1 flex-wrap items-center gap-2">
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-background px-2.5 py-1.5 text-xs font-medium hover:bg-muted">
+                            {isBusy ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              <Upload className="size-3.5" />
+                            )}
+                            <span>{isBusy ? "Uploading…" : "Upload"}</span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                              className="sr-only"
+                              disabled={isBusy}
+                              onChange={(e) => {
+                                void handleBrandImageUpload(field, e.target.files?.[0]);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                          {currentUrl && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                setSeller((prev) => ({ ...prev, [field]: null }))
+                              }
+                            >
+                              <Trash2 className="mr-1 size-3.5" />
+                              Clear
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+                  <Label htmlFor="seller-declaration">Invoice Declaration</Label>
+                  <Input
+                    id="seller-declaration"
+                    value={seller.declarationText ?? ""}
+                    onChange={(e) =>
+                      setSeller({ ...seller, declarationText: e.target.value })
+                    }
+                    placeholder="Certified that the Particulars given above are true and correct..."
+                  />
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+                  <Label htmlFor="seller-tc">
+                    Terms &amp; Conditions (one line per item)
+                  </Label>
+                  <Textarea
+                    id="seller-tc"
+                    rows={3}
+                    value={seller.termsAndConditions ?? ""}
+                    onChange={(e) =>
+                      setSeller({ ...seller, termsAndConditions: e.target.value })
+                    }
+                    placeholder={"1. Interest @ 3% per month will be charged after due date\n2. All disputes are subjected to Puducherry Jurisdiction"}
+                  />
+                </div>
+
                 <div className="flex justify-end pt-2 sm:col-span-2 lg:col-span-3">
                   <Button type="submit" disabled={savingSeller}>
                     {savingSeller && (

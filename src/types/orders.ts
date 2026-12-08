@@ -99,6 +99,11 @@ export interface InvoiceSellerDetails {
   pan: string;
   email: string;
   phone: string;
+  logoUrl?: string | null;
+  sealUrl?: string | null;
+  signatureUrl?: string | null;
+  declarationText?: string | null;
+  termsAndConditions?: string | null;
 }
 
 export interface InvoiceBuyerDetails {

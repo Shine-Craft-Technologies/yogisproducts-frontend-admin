@@ -164,7 +164,8 @@ export type MediaUploadScope =
   | "curation"
   | "campaign"
   | "model3d"
-  | "document";
+  | "document"
+  | "invoice";
 
 /**
  * Real file upload: signs a URL via `POST /admin/media/sign-upload` (proxies
