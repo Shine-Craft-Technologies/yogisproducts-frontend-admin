@@ -17,9 +17,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError, api, type PaginatedResult } from "@/lib/api-client";
 import type { AuditLogEntry } from "@/types/audit";
 import { AuditEntryDialog } from "./audit-entry-dialog";
+import { BillsAuditTab } from "./bills-audit-tab";
 
 const PAGE_SIZE = 20;
 
@@ -101,7 +103,19 @@ export default function AuditLogPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Audit log</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Audit &amp; Sales Bills</h1>
+
+      <Tabs defaultValue="bills" className="w-full">
+        <TabsList>
+          <TabsTrigger value="bills">Sales &amp; Bills Reports</TabsTrigger>
+          <TabsTrigger value="activity">Admin Activity Log</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="bills" className="pt-4">
+          <BillsAuditTab />
+        </TabsContent>
+
+        <TabsContent value="activity" className="flex flex-col gap-6 pt-4">
 
       <div className="flex flex-wrap gap-2">
         {(["week", "month", "quarter", "year"] as const).map((preset) => (
@@ -249,6 +263,8 @@ export default function AuditLogPage() {
           if (!open) setSelected(null);
         }}
       />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

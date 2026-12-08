@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
@@ -46,6 +47,7 @@ function roleBadgeVariant(role: UserRole) {
 }
 
 export default function UsersPage() {
+  const router = useRouter();
   const currentUser = useAuthStore((s) => s.user);
 
   const [result, setResult] = useState<PaginatedResult<UserProfileDto> | null>(null);
@@ -146,8 +148,18 @@ export default function UsersPage() {
               </TableHeader>
               <TableBody>
                 {users.map((user) => (
-                  <TableRow key={user.id}>
-                    <TableCell className="font-medium">{user.email}</TableCell>
+                  <TableRow
+                    key={user.id}
+                    className="cursor-pointer hover:bg-muted/50"
+                    onClick={() =>
+                      router.push(
+                        `/users/${user.id}?email=${encodeURIComponent(user.email)}&name=${encodeURIComponent(user.name)}&role=${user.role}&phone=${encodeURIComponent(user.phone ?? "")}&joined=${encodeURIComponent(user.createdAt)}`,
+                      )
+                    }
+                  >
+                    <TableCell className="font-medium text-primary underline-offset-2 hover:underline">
+                      {user.email}
+                    </TableCell>
                     <TableCell>{user.name}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1.5">
@@ -163,7 +175,14 @@ export default function UsersPage() {
                       {format(new Date(user.createdAt), "PP")}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="outline" size="sm" onClick={() => setTarget(user)}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setTarget(user);
+                        }}
+                      >
                         Change role
                       </Button>
                     </TableCell>

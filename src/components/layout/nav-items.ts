@@ -77,7 +77,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "People & Ops",
     items: [
       { title: "Users", href: "/users", icon: Users, roles: ["admin"] },
-      { title: "Audit Log", href: "/audit-log", icon: ScrollText, roles: ["admin"] },
+      { title: "Audit & Bills", href: "/audit-log", icon: ScrollText, roles: ["admin"] },
       { title: "Exports & Backups", href: "/exports", icon: DownloadCloud, roles: ["admin"] },
       { title: "Credentials", href: "/settings/credentials", icon: KeyRound, roles: ["admin"] },
     ],
