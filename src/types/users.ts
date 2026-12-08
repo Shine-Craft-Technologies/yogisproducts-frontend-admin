@@ -25,4 +25,4 @@ export interface AdminListUsersQuery {
   b2bApproved?: boolean;
 }
 
-export const USER_ROLE_VALUES: UserRole[] = ["customer", "admin", "staff", "b2b"];
+export const USER_ROLE_VALUES: UserRole[] = ["customer", "admin", "staff"];

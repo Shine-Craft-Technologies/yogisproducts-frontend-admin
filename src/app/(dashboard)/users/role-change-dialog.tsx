@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { TriangleAlert } from "lucide-react";
 
@@ -39,13 +39,35 @@ export function RoleChangeDialog({
   const [role, setRole] = useState<UserRole | null>(null);
   const [trackedUserId, setTrackedUserId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [adminConfirmed, setAdminConfirmed] = useState(false);
+  const [adminCountdown, setAdminCountdown] = useState(0);
 
   // Sync `role` to the freshly-opened user, computed during render
   // (React's recommended alternative to a dedicated reset effect).
   if (user && trackedUserId !== user.id) {
     setTrackedUserId(user.id);
     setRole(user.role);
+    setAdminConfirmed(false);
+    setAdminCountdown(0);
   }
+
+  const requiresAdminDelay = !!user && role === "admin" && user.role !== "admin";
+
+  useEffect(() => {
+    if (!requiresAdminDelay) return;
+    setAdminConfirmed(false);
+    setAdminCountdown(3);
+    const interval = setInterval(() => {
+      setAdminCountdown((c) => {
+        if (c <= 1) {
+          clearInterval(interval);
+          return 0;
+        }
+        return c - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [requiresAdminDelay, user?.id]);
 
   const isSelfDemotion =
     !!user && user.id === currentUserId && role !== null && role !== "admin" && user.role === "admin";
@@ -97,13 +119,39 @@ export function RoleChangeDialog({
           </div>
         )}
 
+        {requiresAdminDelay && (
+          <label className="flex items-start gap-2.5 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 accent-primary"
+              disabled={adminCountdown > 0}
+              checked={adminConfirmed}
+              onChange={(e) => setAdminConfirmed(e.target.checked)}
+            />
+            <span>
+              I understand this grants full administrator access.
+              {adminCountdown > 0 && (
+                <span className="ml-1 font-medium text-muted-foreground">
+                  (Wait {adminCountdown}s)
+                </span>
+              )}
+            </span>
+          </label>
+        )}
+
         <AlertDialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
             Cancel
           </Button>
           <Button
             onClick={handleConfirm}
-            disabled={submitting || !role || role === user?.role || isSelfDemotion}
+            disabled={
+              submitting ||
+              !role ||
+              role === user?.role ||
+              isSelfDemotion ||
+              (requiresAdminDelay && (!adminConfirmed || adminCountdown > 0))
+            }
           >
             {submitting ? "Saving…" : "Confirm"}
           </Button>

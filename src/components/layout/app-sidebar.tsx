@@ -16,9 +16,17 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { NAV_GROUPS } from "./nav-items";
+import { useAuthStore } from "@/store/auth";
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const user = useAuthStore((s) => s.user);
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) => !item.roles || (user?.role ? item.roles.includes(user.role) : false),
+    ),
+  })).filter((group) => group.items.length > 0);
 
   return (
     <Sidebar collapsible="icon">
@@ -31,7 +39,7 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
       <SidebarContent>
-        {NAV_GROUPS.map((group) => (
+        {visibleGroups.map((group) => (
           <SidebarGroup key={group.label}>
             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
             <SidebarGroupContent>

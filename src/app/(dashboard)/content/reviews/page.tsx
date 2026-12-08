@@ -49,15 +49,18 @@ export default function ReviewsPage() {
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [actingId, setActingId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"pending" | "approved" | "rejected" | "all">("pending");
   const [rejectTarget, setRejectTarget] = useState<Review | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Review | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     api
-      .get<PaginatedResult<Review> | Review[]>("/admin/reviews/pending", {
+      .get<PaginatedResult<Review> | Review[]>("/admin/reviews", {
         page,
         pageSize,
+        ...(statusFilter !== "all" ? { status: statusFilter } : {}),
       })
       .then((data) => {
         if (!cancelled) {
@@ -83,7 +86,7 @@ export default function ReviewsPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, pageSize]);
+  }, [page, pageSize, statusFilter]);
 
   const toggleExpand = (id: string) => {
     setExpanded((prev) => {
@@ -98,7 +101,11 @@ export default function ReviewsPage() {
     setActingId(review.id);
     try {
       await api.patch(`/admin/reviews/${review.id}/moderate`, { id: review.id, status });
-      setReviews((prev) => prev.filter((r) => r.id !== review.id));
+      setReviews((prev) =>
+        statusFilter === "all"
+          ? prev.map((r) => (r.id === review.id ? { ...r, status } : r))
+          : prev.filter((r) => r.id !== review.id),
+      );
       toast.success(status === "approved" ? "Review approved" : "Review rejected");
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Failed to update review");
@@ -108,16 +115,52 @@ export default function ReviewsPage() {
     }
   };
 
+  const deleteReview = async (review: Review) => {
+    setActingId(review.id);
+    try {
+      await api.delete(`/admin/reviews/${review.id}`);
+      setReviews((prev) => prev.filter((r) => r.id !== review.id));
+      setTotal((t) => Math.max(0, t - 1));
+      toast.success("Review deleted");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Failed to delete review");
+    } finally {
+      setActingId(null);
+      setDeleteTarget(null);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Reviews</h1>
-        <Badge variant="secondary">{total} pending</Badge>
+        <div className="flex items-center gap-3">
+          <Select
+            value={statusFilter}
+            onValueChange={(v) => {
+              setStatusFilter(v as "pending" | "approved" | "rejected" | "all");
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="h-9 w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="approved">Approved</SelectItem>
+              <SelectItem value="rejected">Rejected</SelectItem>
+              <SelectItem value="all">All</SelectItem>
+            </SelectContent>
+          </Select>
+          <Badge variant="secondary">{total} {statusFilter === "all" ? "total" : statusFilter}</Badge>
+        </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Pending reviews</CardTitle>
+          <CardTitle className="text-base capitalize">
+            {statusFilter === "all" ? "All reviews" : `${statusFilter} reviews`}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           {loading && <Skeleton className="h-64 w-full" />}
@@ -127,7 +170,9 @@ export default function ReviewsPage() {
           )}
 
           {!loading && !error && reviews.length === 0 && (
-            <p className="text-sm text-muted-foreground">No pending reviews.</p>
+            <p className="text-sm text-muted-foreground">
+              No {statusFilter === "all" ? "" : `${statusFilter} `}reviews.
+            </p>
           )}
 
           {!loading && !error && reviews.length > 0 && (
@@ -176,20 +221,32 @@ export default function ReviewsPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button
-                            size="sm"
-                            disabled={actingId === review.id}
-                            onClick={() => moderate(review, "approved")}
-                          >
-                            Approve
-                          </Button>
+                          {review.status !== "approved" && (
+                            <Button
+                              size="sm"
+                              disabled={actingId === review.id}
+                              onClick={() => moderate(review, "approved")}
+                            >
+                              Approve
+                            </Button>
+                          )}
+                          {review.status !== "rejected" && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={actingId === review.id}
+                              onClick={() => setRejectTarget(review)}
+                            >
+                              Reject
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="destructive"
                             disabled={actingId === review.id}
-                            onClick={() => setRejectTarget(review)}
+                            onClick={() => setDeleteTarget(review)}
                           >
-                            Reject
+                            Delete
                           </Button>
                         </div>
                       </TableCell>
@@ -203,7 +260,7 @@ export default function ReviewsPage() {
           {!loading && !error && (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
               <p className="text-sm text-muted-foreground">
-                Page {page} of {Math.max(1, Math.ceil(total / pageSize))} · {total} pending
+                Page {page} of {Math.max(1, Math.ceil(total / pageSize))} · {total} {statusFilter === "all" ? "total" : statusFilter}
               </p>
               <div className="flex items-center gap-2">
                 <Select
@@ -267,6 +324,34 @@ export default function ReviewsPage() {
               onClick={() => rejectTarget && moderate(rejectTarget, "rejected")}
             >
               Reject
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this review?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget && (
+                <>
+                  This will permanently delete the review by <strong>{deleteTarget.author}</strong>.
+                  This action cannot be undone.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => deleteTarget && deleteReview(deleteTarget)}
+            >
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
