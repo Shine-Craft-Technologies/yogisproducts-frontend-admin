@@ -91,7 +91,7 @@ export function TaxInvoiceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto print:p-0 print:max-w-full print:m-0 print:border-none print:shadow-none">
+      <DialogContent className="w-[95vw] max-w-[95vw] sm:w-[90vw] sm:max-w-4xl lg:max-w-5xl max-h-[95vh] overflow-y-auto print:p-0 print:w-full print:max-w-full print:m-0 print:border-none print:shadow-none">
         <DialogHeader className="flex flex-row items-center justify-between border-b pb-3 pr-8 print:hidden">
           <div className="flex items-center gap-2">
             <FileText className="h-5 w-5 text-primary" />
