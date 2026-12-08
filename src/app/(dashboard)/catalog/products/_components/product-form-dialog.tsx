@@ -338,7 +338,7 @@ export function ProductFormDialog({
           isFeatured: values.isFeatured,
           sortOrder: values.sortOrder !== "" && values.sortOrder !== undefined ? Number(values.sortOrder) : undefined,
           isActive: values.isActive,
-          inStock: stockQty > 0 && values.inStock && values.isActive,
+          inStock: stockQty > 0 && values.inStock,
           stockQuantity: stockQty,
           weightGrams,
           previewPdf: values.previewPdf || undefined,
@@ -397,7 +397,7 @@ export function ProductFormDialog({
           isFeatured: values.isFeatured,
           sortOrder: values.sortOrder !== "" && values.sortOrder !== undefined ? Number(values.sortOrder) : undefined,
           isActive: values.isActive,
-          inStock: stockQty > 0 && values.inStock && values.isActive,
+          inStock: stockQty > 0 && values.inStock,
           stockQuantity: stockQty,
           weightGrams,
           previewPdf: values.previewPdf || undefined,
@@ -435,7 +435,7 @@ export function ProductFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] w-[calc(100vw-1rem)] max-w-2xl overflow-y-auto p-4 sm:max-w-2xl sm:p-6">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit product" : "Create product"}</DialogTitle>
           <DialogDescription>
@@ -449,7 +449,7 @@ export function ProductFormDialog({
           <div className="space-y-4 py-4">
             <Skeleton className="h-9 w-3/4" />
             <Skeleton className="h-10 w-full rounded-md" />
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Skeleton className="h-10 w-full rounded-md" />
               <Skeleton className="h-10 w-full rounded-md" />
             </div>
@@ -467,7 +467,7 @@ export function ProductFormDialog({
                 </p>
               )}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList>
+                <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
                   <TabsTrigger value="basics">Basics</TabsTrigger>
                   <TabsTrigger value="attributes">Product details & GST</TabsTrigger>
                   <TabsTrigger value="faqs">
@@ -492,7 +492,7 @@ export function ProductFormDialog({
                       </FormItem>
                     )}
                   />
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField
                       control={form.control}
                       name="slug"
@@ -527,7 +527,7 @@ export function ProductFormDialog({
                       </FormItem>
                     )}
                   />
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField
                       control={form.control}
                       name="basePrice"
@@ -556,7 +556,7 @@ export function ProductFormDialog({
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 rounded-xl border border-border p-4 bg-muted/20">
+                  <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-muted/20 p-4 sm:grid-cols-2">
                     <FormField
                       control={form.control}
                       name="stockQuantity"
@@ -656,7 +656,15 @@ export function ProductFormDialog({
                             </FormDescription>
                           </div>
                           <FormControl>
-                            <Switch checked={field.value} onCheckedChange={field.onChange} />
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={(checked) => {
+                                field.onChange(checked);
+                                if (checked && Number(form.getValues("stockQuantity") ?? 0) > 0) {
+                                  form.setValue("inStock", true, { shouldDirty: true });
+                                }
+                              }}
+                            />
                           </FormControl>
                         </FormItem>
                       )}
@@ -817,7 +825,15 @@ export function ProductFormDialog({
                             </FormDescription>
                           </div>
                           <FormControl>
-                            <Switch checked={field.value} onCheckedChange={field.onChange} />
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={(checked) => {
+                                field.onChange(checked);
+                                if (checked && Number(form.getValues("stockQuantity") ?? 0) > 0) {
+                                  form.setValue("inStock", true, { shouldDirty: true });
+                                }
+                              }}
+                            />
                           </FormControl>
                         </FormItem>
                       )}
@@ -967,6 +983,7 @@ export function ProductFormDialog({
                               }
                             }}
                             placeholder="Select categories…"
+                            closeOnSelect
                             disabled={isEdit}
                           />
                         </FormControl>

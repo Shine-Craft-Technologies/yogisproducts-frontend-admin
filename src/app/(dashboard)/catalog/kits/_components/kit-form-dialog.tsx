@@ -204,7 +204,7 @@ export function KitFormDialog({
                 name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Title</FormLabel>
+                    <FormLabel>Title <span aria-hidden="true" className="text-destructive">*</span></FormLabel>
                     <FormControl>
                       <Input {...field} />
                     </FormControl>
@@ -257,7 +257,7 @@ export function KitFormDialog({
                 name="image"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Image URL</FormLabel>
+                    <FormLabel>Image URL <span aria-hidden="true" className="text-destructive">*</span></FormLabel>
                     <FormControl>
                       <ImageUploadInput value={field.value} onChange={field.onChange} scope="kit" />
                     </FormControl>
@@ -270,7 +270,7 @@ export function KitFormDialog({
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Description</FormLabel>
+                    <FormLabel>Description <span aria-hidden="true" className="text-destructive">*</span></FormLabel>
                     <FormControl>
                       <Textarea rows={3} {...field} />
                     </FormControl>
@@ -324,7 +324,7 @@ export function KitFormDialog({
                 name="productIds"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Items</FormLabel>
+                    <FormLabel>Items <span aria-hidden="true" className="text-destructive">*</span></FormLabel>
                     <FormDescription>Products included in this kit.</FormDescription>
                     <FormControl>
                       <MultiSelectPopover

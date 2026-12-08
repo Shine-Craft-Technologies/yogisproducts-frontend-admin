@@ -24,6 +24,7 @@ export function MultiSelectPopover({
   placeholder = "Select…",
   searchPlaceholder = "Search…",
   disabled,
+  closeOnSelect,
   className,
 }: {
   options: MultiSelectOption[];
@@ -32,6 +33,7 @@ export function MultiSelectPopover({
   placeholder?: string;
   searchPlaceholder?: string;
   disabled?: boolean;
+  closeOnSelect?: boolean;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -48,6 +50,9 @@ export function MultiSelectPopover({
       onChange(selected.filter((v) => v !== value));
     } else {
       onChange([...selected, value]);
+    }
+    if (closeOnSelect) {
+      setOpen(false);
     }
   }
 

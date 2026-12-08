@@ -175,7 +175,7 @@ const campaignSchema = z
   .object({
     label: z.string().min(1, "Label is required"),
     type: z.enum(["PERCENT", "FLAT"]),
-    value: z.number().min(0, "Must be 0 or more"),
+    value: z.number().gt(0, "Must be greater than 0"),
     scopeKind: z.enum(["ALL", "CATEGORY", "PRODUCT"]),
     categoryIds: z.array(z.string()),
     productIds: z.array(z.string()),
@@ -183,6 +183,10 @@ const campaignSchema = z
     startAt: z.date({ error: "Start date is required" }),
     endAt: z.date({ error: "End date is required" }),
     isActive: z.boolean(),
+  })
+  .refine((v) => v.type !== "PERCENT" || v.value <= 100, {
+    message: "Percentage discount cannot exceed 100%",
+    path: ["value"],
   })
   .refine((v) => v.scopeKind !== "CATEGORY" || v.categoryIds.length > 0, {
     message: "Select at least one category",
@@ -385,6 +389,7 @@ export function CampaignFormDialog({
                       <Input
                         type="number"
                         min={0}
+                        max={form.watch("type") === "PERCENT" ? 100 : undefined}
                         step="any"
                         value={field.value}
                         onChange={(e) => field.onChange(e.target.valueAsNumber)}

@@ -176,7 +176,7 @@ export function SceneFormDialog({
                 name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Title</FormLabel>
+                    <FormLabel>Title <span aria-hidden="true" className="text-destructive">*</span></FormLabel>
                     <FormControl>
                       <Input {...field} />
                     </FormControl>
@@ -217,7 +217,7 @@ export function SceneFormDialog({
                 name="image"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Scene image URL</FormLabel>
+                    <FormLabel>Scene image URL <span aria-hidden="true" className="text-destructive">*</span></FormLabel>
                     <FormControl>
                       <ImageUploadInput value={field.value} onChange={field.onChange} scope="scene" />
                     </FormControl>

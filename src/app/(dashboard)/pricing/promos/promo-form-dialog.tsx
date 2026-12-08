@@ -39,23 +39,28 @@ import { cn } from "@/lib/utils";
 import { ApiError, api } from "@/lib/api-client";
 import type { PromoCode } from "@/types/pricing";
 
-const promoSchema = z.object({
-  code: z
-    .string()
-    .min(3, "3-32 characters")
-    .max(32, "3-32 characters")
-    .regex(/^[A-Z0-9-]+$/, "Uppercase letters, digits, and hyphens only"),
-  label: z.string().min(1, "Label is required"),
-  type: z.enum(["PERCENT", "FLAT"]),
-  value: z.number().min(0, "Must be 0 or more"),
-  minOrder: z.number().min(0).optional(),
-  startsAt: z.date().optional(),
-  endsAt: z.date().optional(),
-  usageLimit: z.number().int().min(1).nullable().optional(),
-  perUserLimit: z.number().int().min(1).nullable().optional(),
-  isActive: z.boolean(),
-  isReferralBase: z.boolean(),
-});
+const promoSchema = z
+  .object({
+    code: z
+      .string()
+      .min(3, "3-32 characters")
+      .max(32, "3-32 characters")
+      .regex(/^[A-Z0-9-]+$/, "Uppercase letters, digits, and hyphens only"),
+    label: z.string().min(1, "Label is required"),
+    type: z.enum(["PERCENT", "FLAT"]),
+    value: z.number().gt(0, "Must be greater than 0"),
+    minOrder: z.number().min(0).optional(),
+    startsAt: z.date().optional(),
+    endsAt: z.date().optional(),
+    usageLimit: z.number().int().min(1).nullable().optional(),
+    perUserLimit: z.number().int().min(1).nullable().optional(),
+    isActive: z.boolean(),
+    isReferralBase: z.boolean(),
+  })
+  .refine((v) => v.type !== "PERCENT" || v.value <= 100, {
+    message: "Percentage discount cannot exceed 100%",
+    path: ["value"],
+  });
 
 type PromoFormValues = z.infer<typeof promoSchema>;
 
@@ -206,6 +211,7 @@ export function PromoFormDialog({
                       <Input
                         type="number"
                         min={0}
+                        max={form.watch("type") === "PERCENT" ? 100 : undefined}
                         step="any"
                         value={field.value}
                         onChange={(e) => field.onChange(e.target.valueAsNumber)}

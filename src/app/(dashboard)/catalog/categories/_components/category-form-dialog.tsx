@@ -151,7 +151,7 @@ export function CategoryFormDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name</FormLabel>
+                  <FormLabel>Name <span aria-hidden="true" className="text-destructive">*</span></FormLabel>
                   <FormControl>
                     <Input {...field} />
                   </FormControl>
@@ -178,7 +178,7 @@ export function CategoryFormDialog({
                 name="icon"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Icon</FormLabel>
+                    <FormLabel>Icon <span aria-hidden="true" className="text-destructive">*</span></FormLabel>
                     <FormControl>
                       <Input placeholder="lucide icon name" {...field} />
                     </FormControl>
@@ -192,7 +192,7 @@ export function CategoryFormDialog({
               name="image"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Image URL</FormLabel>
+                  <FormLabel>Image URL <span aria-hidden="true" className="text-destructive">*</span></FormLabel>
                   <FormControl>
                     <ImageUploadInput value={field.value} onChange={field.onChange} scope="category" />
                   </FormControl>
