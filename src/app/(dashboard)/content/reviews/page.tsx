@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -36,6 +36,7 @@ import { api, ApiError, type PaginatedResult } from "@/lib/api-client";
 import type { Review } from "@/types/content";
 
 import { StarRating } from "../_components/star-rating";
+import { useProducts } from "../../catalog/_components/use-products";
 
 const EXCERPT_LENGTH = 140;
 
@@ -52,6 +53,12 @@ export default function ReviewsPage() {
   const [statusFilter, setStatusFilter] = useState<"pending" | "approved" | "rejected" | "all">("pending");
   const [rejectTarget, setRejectTarget] = useState<Review | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Review | null>(null);
+  const { products } = useProducts();
+  const productById = useMemo(() => {
+    const map = new Map<string, { title: string; sku: string }>();
+    for (const p of products) map.set(p.id, { title: p.title, sku: p.sku });
+    return map;
+  }, [products]);
 
   useEffect(() => {
     let cancelled = false;
@@ -197,8 +204,13 @@ export default function ReviewsPage() {
 
                   return (
                     <TableRow key={review.id}>
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        {review.productId}
+                      <TableCell className="max-w-[200px]">
+                        <div className="truncate font-medium text-sm">
+                          {productById.get(review.productId)?.title ?? review.productId}
+                        </div>
+                        <div className="truncate font-mono text-xs text-muted-foreground">
+                          {productById.get(review.productId)?.sku ?? review.productId}
+                        </div>
                       </TableCell>
                       <TableCell>{review.author}</TableCell>
                       <TableCell>

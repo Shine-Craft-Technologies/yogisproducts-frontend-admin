@@ -167,7 +167,7 @@ export function CurationFormDialog({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>Name <span aria-hidden="true" className="text-destructive">*</span></FormLabel>
                     <FormControl>
                       <Input {...field} />
                     </FormControl>
@@ -180,7 +180,7 @@ export function CurationFormDialog({
                 name="kind"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Kind</FormLabel>
+                    <FormLabel>Kind <span aria-hidden="true" className="text-destructive">*</span></FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger className="w-full">
@@ -216,7 +216,7 @@ export function CurationFormDialog({
                 name="image"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Image URL</FormLabel>
+                    <FormLabel>Image URL <span aria-hidden="true" className="text-destructive">*</span></FormLabel>
                     <FormControl>
                       <ImageUploadInput value={field.value} onChange={field.onChange} scope="curation" />
                     </FormControl>
