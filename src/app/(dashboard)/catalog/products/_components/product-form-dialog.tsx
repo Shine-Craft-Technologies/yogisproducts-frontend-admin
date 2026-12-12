@@ -469,7 +469,7 @@ export function ProductFormDialog({
       <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
                   <TabsTrigger value="basics">Basics</TabsTrigger>
-                  <TabsTrigger value="attributes">Product details & GST</TabsTrigger>
+                  <TabsTrigger value="attributes">Measurements, Info &amp; GST</TabsTrigger>
                   <TabsTrigger value="faqs">
                     FAQs {faqs.length > 0 && `(${faqs.length})`}
                   </TabsTrigger>
@@ -746,7 +746,28 @@ export function ProductFormDialog({
 
                 <TabsContent value="attributes" className="flex flex-col gap-4 pt-2">
                   <div>
-                    <FormLabel>Product details</FormLabel>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <FormLabel>Measurements &amp; Product Details</FormLabel>
+                      <div className="flex flex-wrap gap-1">
+                        {["Diameter", "Height", "Width", "Material", "Origin"].map((preset) => (
+                          <Button
+                            key={preset}
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
+                            onClick={() =>
+                              setAttributeRows((prev) => [
+                                ...prev,
+                                { key: preset, value: "" },
+                              ])
+                            }
+                          >
+                            + {preset}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
                     <p className="mb-2 text-sm text-muted-foreground">
                       Enter the details defined for the product&apos;s primary category. They are checked against that category&apos;s field types.
                     </p>

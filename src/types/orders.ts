@@ -85,6 +85,9 @@ export interface OrderDetailDto {
   deliveredAt: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
+  courierPartner?: string | null;
+  trackingId?: string | null;
+  refundAmount?: number | null;
 }
 
 export interface InvoiceSellerDetails {
