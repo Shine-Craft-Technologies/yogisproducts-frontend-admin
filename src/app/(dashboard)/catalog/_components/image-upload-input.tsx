@@ -35,8 +35,8 @@ export function ImageUploadInput({
     try {
       const publicUrl = await uploadMedia(file, scope);
       onChange(publicUrl);
-    } catch {
-      toast.error("Upload failed");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
     }
@@ -44,8 +44,8 @@ export function ImageUploadInput({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <Input placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      <div className="flex min-w-0 items-center gap-2">
+        <Input className="min-w-0 flex-1" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
         <input
           ref={fileInputRef}
           type="file"

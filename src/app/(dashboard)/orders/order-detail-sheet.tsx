@@ -262,11 +262,11 @@ function OrderDetailBody({
 
   const watchedStatus = form.watch("status");
 
-  const computedPartialPaise = (() => {
+  const computedPartialAmount = (() => {
     if (refundMode === "full") return order.total;
     if (customRefundRupees.trim() !== "") {
       const n = Number(customRefundRupees);
-      return Number.isFinite(n) && n > 0 ? Math.min(order.total, Math.round(n * 100)) : 0;
+      return Number.isFinite(n) && n > 0 ? Math.min(order.total, Math.round(n)) : 0;
     }
     if (!lines) return 0;
     const sum = lines
@@ -306,11 +306,11 @@ function OrderDetailBody({
 
   async function handleRefund() {
     if (!order) return;
-    const amountPaise = computedPartialPaise > 0 ? computedPartialPaise : order.total;
+    const amountToRefund = computedPartialAmount > 0 ? computedPartialAmount : order.total;
     setRefunding(true);
     try {
       const updated = await api.post<OrderDetailDto>(`/admin/orders/${order.id}/refund`, {
-        amount: amountPaise,
+        amount: amountToRefund,
         reason: refundReason.trim() || "Admin manual refund",
       });
       const { lines: updatedLines, ...summary } = updated;
@@ -318,7 +318,7 @@ function OrderDetailBody({
       setLines(updatedLines);
       onUpdated({ ...summary, lineCount: updatedLines.length });
       toast.success(`Refund recorded for order ${order.orderNumber}`, {
-        description: `Order marked as REFUNDED (${formatInr(amountPaise)})`,
+        description: `Order marked as REFUNDED (${formatInr(amountToRefund)})`,
       });
       setRefundConfirmOpen(false);
     } catch (err) {
@@ -679,10 +679,10 @@ function OrderDetailBody({
               variant="outline"
               className="w-full border-purple-500/40 text-purple-700 dark:text-purple-300 hover:bg-purple-500/10 font-semibold gap-1.5"
               onClick={() => setRefundConfirmOpen(true)}
-              disabled={refunding || (refundMode === "partial" && computedPartialPaise <= 0)}
+              disabled={refunding || (refundMode === "partial" && computedPartialAmount <= 0)}
             >
               {refunding ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-              Refund {formatInr(computedPartialPaise > 0 ? computedPartialPaise : order.total)}
+              Refund {formatInr(computedPartialAmount > 0 ? computedPartialAmount : order.total)}
             </Button>
           </div>
         )}
@@ -717,7 +717,7 @@ function OrderDetailBody({
             <AlertDialogDescription className="space-y-2 text-xs text-muted-foreground">
               <p>
                 You are recording that the refund of{" "}
-                <strong>{formatInr(computedPartialPaise > 0 ? computedPartialPaise : order.total)}</strong> for order{" "}
+                <strong>{formatInr(computedPartialAmount > 0 ? computedPartialAmount : order.total)}</strong> for order{" "}
                 <strong>{order.orderNumber}</strong> has been issued to the customer.
               </p>
               <p>

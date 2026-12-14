@@ -191,7 +191,25 @@ export async function uploadMedia(file: File, scope: MediaUploadScope): Promise<
     scope,
   });
 
-  const putRes = await fetch(uploadUrl, {
+  // If the backend signed URL points to localhost/127.0.0.1 (e.g. default STORAGE_UPLOAD_URL),
+  // rewrite its origin to API_URL so the browser PUTs to the live api-gateway.
+  const normalizeMediaUrl = (raw: string): string => {
+    try {
+      const parsed = new URL(raw);
+      if (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") {
+        const apiOrigin = new URL(API_URL).origin;
+        return `${apiOrigin}${parsed.pathname}${parsed.search}`;
+      }
+      return raw;
+    } catch {
+      return raw;
+    }
+  };
+
+  const targetUploadUrl = normalizeMediaUrl(uploadUrl);
+  const targetPublicUrl = normalizeMediaUrl(publicUrl);
+
+  const putRes = await fetch(targetUploadUrl, {
     method: "PUT",
     headers: { "Content-Type": contentType },
     body: file,
@@ -200,7 +218,7 @@ export async function uploadMedia(file: File, scope: MediaUploadScope): Promise<
     throw new Error(`Upload failed (${putRes.status})`);
   }
 
-  return publicUrl;
+  return targetPublicUrl;
 }
 
 /** Fetches all pages of a paginated endpoint sequentially until `hasMore` is false. */

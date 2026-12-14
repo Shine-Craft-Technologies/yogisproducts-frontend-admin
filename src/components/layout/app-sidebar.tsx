@@ -14,6 +14,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { NAV_GROUPS } from "./nav-items";
 import { useAuthStore } from "@/store/auth";
@@ -21,6 +22,7 @@ import { useAuthStore } from "@/store/auth";
 export function AppSidebar() {
   const pathname = usePathname();
   const user = useAuthStore((s) => s.user);
+  const { setOpenMobile } = useSidebar();
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter(
@@ -50,7 +52,7 @@ export function AppSidebar() {
                   return (
                     <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
-                        <Link href={item.href}>
+                        <Link href={item.href} onClick={() => setOpenMobile(false)}>
                           <item.icon />
                           <span>{item.title}</span>
                         </Link>

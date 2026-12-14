@@ -46,8 +46,8 @@ export function MediaListEditor({
     try {
       const publicUrl = await uploadMedia(file, scope);
       add(publicUrl);
-    } catch {
-      toast.error("Upload failed");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
     }
@@ -56,8 +56,9 @@ export function MediaListEditor({
   return (
     <div className="flex flex-col gap-2">
       {urls.map((url, i) => (
-        <div key={i} className="flex items-center gap-2">
+        <div key={i} className="flex min-w-0 items-center gap-2">
           <Input
+            className="min-w-0 flex-1"
             placeholder={placeholder}
             value={url}
             onChange={(e) => update(i, e.target.value)}

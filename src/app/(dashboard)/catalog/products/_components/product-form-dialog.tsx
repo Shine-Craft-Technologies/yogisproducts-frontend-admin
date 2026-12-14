@@ -467,7 +467,7 @@ export function ProductFormDialog({
                 </p>
               )}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
+                <TabsList className="flex !h-auto w-full flex-wrap justify-start gap-1">
                   <TabsTrigger value="basics">Basics</TabsTrigger>
                   <TabsTrigger value="attributes">Measurements, Info &amp; GST</TabsTrigger>
                   <TabsTrigger value="faqs">
@@ -742,6 +742,20 @@ export function ProductFormDialog({
                       </FormItem>
                     )}
                   />
+                  <div className="rounded-lg border border-dashed bg-muted/30 p-3 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-muted-foreground">
+                      Need to add Measurements (Diameter, Height, Material) or More Info?
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0 h-7 text-xs"
+                      onClick={() => setActiveTab("attributes")}
+                    >
+                      Open Measurements &amp; Info
+                    </Button>
+                  </div>
                 </TabsContent>
 
                 <TabsContent value="attributes" className="flex flex-col gap-4 pt-2">
