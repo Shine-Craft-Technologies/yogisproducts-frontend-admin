@@ -36,7 +36,7 @@ export function AppSidebar() {
         <div className="flex items-center gap-2 px-2 py-1.5">
           <Leaf className="size-5 text-primary" />
           <span className="font-semibold group-data-[collapsible=icon]:hidden">
-            Yogis Admin
+            Bothivanam Admin
           </span>
         </div>
       </SidebarHeader>

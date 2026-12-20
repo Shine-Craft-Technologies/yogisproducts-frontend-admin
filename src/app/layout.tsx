@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Yogis Products Admin",
-  description: "Back-office admin panel for Yogis Products",
+  title: "Bothivanam Admin",
+  description: "Back-office admin panel for Bothivanam",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

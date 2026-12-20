@@ -28,7 +28,7 @@ jobs:
       - name: Build adminpanel image
         run: |
           docker build \
-            --build-arg NEXT_PUBLIC_API_URL="${{ vars.NEXT_PUBLIC_API_URL }}" \
+            --build-arg NEXT_PUBLIC_API_URL="https://api.bothivanam.com" \
             -t ecom/adminpanel:latest \
             .
 
@@ -43,7 +43,7 @@ jobs:
       - name: Health check
         run: |
           for i in $(seq 1 15); do
-            code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "http://${{ secrets.DEPLOY_HOST }}:8080/login" || true)
+            code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "https://manage.bothivanam.com/login" || true)
             [ "$code" = "200" ] && exit 0
             sleep 3
           done
