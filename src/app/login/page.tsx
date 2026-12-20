@@ -94,7 +94,7 @@ export default function LoginPage() {
     <div className="flex min-h-svh items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-          <CardTitle className="text-xl">Yogis Products Admin</CardTitle>
+          <CardTitle className="text-xl">Bothivanam Admin</CardTitle>
           <CardDescription>
             {tempToken
               ? "Enter the 6-digit code from your authenticator app"

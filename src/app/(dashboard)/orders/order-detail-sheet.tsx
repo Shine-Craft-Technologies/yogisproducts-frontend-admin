@@ -170,7 +170,7 @@ function printThermalSticker(
 <body>
   <div class="box">
     <div class="hdr">
-      <span class="brand">YOGIS PRODUCTS</span>
+      <span class="brand">BOTHIVANAM</span>
       <span class="ord">#${escapeHtml(order.orderNumber)}</span>
     </div>
     <div class="lbl">Ship To</div>

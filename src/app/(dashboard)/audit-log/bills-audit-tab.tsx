@@ -189,7 +189,7 @@ export function BillsAuditTab() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `yogis-sales-bills-${groupBy}.csv`;
+    a.download = `bothivanam-sales-bills-${groupBy}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
