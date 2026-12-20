@@ -151,7 +151,7 @@ export default function LoginPage() {
                       <FormControl>
                         <Input
                           type="email"
-                          placeholder="admin@yogisproducts.example"
+                          placeholder="admin@bothivanam.com"
                           autoComplete="username"
                           {...field}
                         />
