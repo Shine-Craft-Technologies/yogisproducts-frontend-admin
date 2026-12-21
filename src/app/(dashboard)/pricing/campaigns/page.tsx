@@ -132,9 +132,21 @@ export default function CampaignsPage() {
                     <TableCell>{formatScope(campaign)}</TableCell>
                     <TableCell className="text-muted-foreground">{formatWindow(campaign)}</TableCell>
                     <TableCell>
-                      <Badge variant={campaign.isActive ? "default" : "secondary"}>
-                        {campaign.isActive ? "Active" : "Inactive"}
-                      </Badge>
+                      {(() => {
+                        const now = Date.now();
+                        const isEnded = new Date(campaign.endAt).getTime() < now;
+                        const isScheduled = new Date(campaign.startAt).getTime() > now;
+                        if (!campaign.isActive) {
+                          return <Badge variant="secondary">Inactive</Badge>;
+                        }
+                        if (isEnded) {
+                          return <Badge variant="outline" className="border-muted-foreground/40 text-muted-foreground">Ended</Badge>;
+                        }
+                        if (isScheduled) {
+                          return <Badge variant="outline" className="border-amber-500/40 text-amber-600 dark:text-amber-400">Scheduled</Badge>;
+                        }
+                        return <Badge variant="default">Active</Badge>;
+                      })()}
                     </TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="icon-sm" onClick={() => openEdit(campaign)}>

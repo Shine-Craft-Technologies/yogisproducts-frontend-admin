@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { Box, Pause, Play, Maximize2, Minimize2, RefreshCw, Sun, Moon, Download, Loader2 } from "lucide-react";
+import { Box, Pause, Play, Maximize2, Minimize2, RefreshCw, Sun, Moon, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -98,8 +98,6 @@ export function Model3dViewer({
     }
   };
 
-  const fileExtension = src ? (src.startsWith("blob:") ? "3D" : src.split(".").pop()?.toUpperCase() || "3D") : "3D";
-
   return (
     <div
       ref={containerRef}
@@ -111,13 +109,21 @@ export function Model3dViewer({
       )}
       style={{ height: isFullscreen ? "100vh" : typeof height === "number" ? `${height}px` : height }}
     >
-      {/* Background Grid Accent */}
+      {/* Studio Surface Environment */}
       <div
         className={cn(
-          "pointer-events-none absolute inset-0 opacity-20",
+          "pointer-events-none absolute inset-0",
           darkBg
-            ? "bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:16px_16px]"
-            : "bg-[radial-gradient(#0284c7_1px,transparent_1px)] [background-size:16px_16px]"
+            ? "bg-[radial-gradient(ellipse_75%_55%_at_50%_40%,#27272a_0%,#09090b_78%)]"
+            : "bg-[radial-gradient(ellipse_75%_55%_at_50%_40%,#ffffff_0%,#e5e7eb_82%)]"
+        )}
+      />
+      <div
+        className={cn(
+          "pointer-events-none absolute bottom-10 left-1/2 -translate-x-1/2 w-[72%] h-20 rounded-[100%] blur-[1px] border",
+          darkBg
+            ? "bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.14)_0%,rgba(255,255,255,0.03)_62%,transparent_100%)] border-white/10"
+            : "bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.09)_0%,rgba(0,0,0,0.02)_62%,transparent_100%)] border-black/5"
         )}
       />
 
@@ -159,32 +165,17 @@ export function Model3dViewer({
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-destructive/10 text-destructive mb-3">
             <Box className="size-6" />
           </div>
-          <h4 className="text-sm font-semibold">Unable to Render 3D Model</h4>
+          <h4 className="text-sm font-semibold">Unable to Load 3D Preview</h4>
           <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-            The file ({fileExtension}) could not be rendered in WebGL. You can inspect or download the raw asset directly.
+            This 3D preview could not be rendered right now. Please check the uploaded file and try again.
           </p>
-          {!src.startsWith("blob:") && (
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="mt-4 gap-2"
-            >
-              <a href={src} target="_blank" rel="noreferrer" download>
-                <Download className="size-4" /> Download Raw File
-              </a>
-            </Button>
-          )}
         </div>
       )}
 
       {/* Header Info Overlay */}
       <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-2">
-        <span className="rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-mono font-semibold tracking-wider text-white backdrop-blur-md">
-          .{fileExtension}
-        </span>
-        <span className="text-[11px] text-muted-foreground bg-black/40 px-2 py-0.5 rounded-md backdrop-blur-md">
-          Drag to Orbit / Scroll to Zoom
+        <span className="text-[11px] text-neutral-200 bg-black/50 px-2.5 py-0.5 rounded-md backdrop-blur-md">
+          Drag to Orbit · Scroll to Zoom
         </span>
       </div>
 
