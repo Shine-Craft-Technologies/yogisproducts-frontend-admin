@@ -408,7 +408,10 @@ export default function DashboardPage() {
           <Card className="shadow-sm">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-base font-semibold">Inventory Health</CardTitle>
+                <div>
+                  <CardTitle className="text-base font-semibold">Inventory Health</CardTitle>
+                  <CardDescription className="text-xs">Out of stock &amp; low stock (≤ 2 left)</CardDescription>
+                </div>
                 <Badge variant={summary && summary.lowStockAlerts.length > 0 ? "destructive" : "secondary"}>
                   {summary?.lowStockAlerts.length ?? 0} Alerts
                 </Badge>
@@ -419,19 +422,53 @@ export default function DashboardPage() {
               {!loading && (!summary?.lowStockAlerts || summary.lowStockAlerts.length === 0) && (
                 <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  All 83 products are adequately stocked across Indian fulfillment hubs.
+                  All products are stocked above the low-stock threshold.
                 </div>
               )}
-              {summary?.lowStockAlerts && summary.lowStockAlerts.length > 0 && (
-                <div className="space-y-2">
-                  {summary.lowStockAlerts.map((p) => (
-                    <div key={p.productId} className="flex items-center justify-between text-xs">
-                      <span className="truncate max-w-[150px]">{p.title}</span>
-                      <Badge variant="destructive">{p.stock} left</Badge>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {summary?.lowStockAlerts && summary.lowStockAlerts.length > 0 && (() => {
+                const outOfStock = summary.lowStockAlerts.filter((p) => p.stock <= 0);
+                const lowStock = summary.lowStockAlerts.filter((p) => p.stock > 0 && p.stock <= 2);
+                return (
+                  <div className="space-y-4 max-h-72 overflow-y-auto pr-1">
+                    {outOfStock.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-destructive">
+                          Out of Stock ({outOfStock.length})
+                        </p>
+                        {outOfStock.map((p) => (
+                          <Link
+                            key={p.productId}
+                            href="/catalog/products"
+                            className="flex items-center justify-between gap-2 text-xs hover:text-primary"
+                          >
+                            <span className="truncate">{p.title}</span>
+                            <Badge variant="destructive" className="shrink-0">Out of stock</Badge>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                    {lowStock.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                          Low Stock — ≤ 2 left ({lowStock.length})
+                        </p>
+                        {lowStock.map((p) => (
+                          <Link
+                            key={p.productId}
+                            href="/catalog/products"
+                            className="flex items-center justify-between gap-2 text-xs hover:text-primary"
+                          >
+                            <span className="truncate">{p.title}</span>
+                            <Badge variant="outline" className="shrink-0 border-amber-500/40 text-amber-700 dark:text-amber-300">
+                              {p.stock} left
+                            </Badge>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
         </div>

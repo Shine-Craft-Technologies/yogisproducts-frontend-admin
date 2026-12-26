@@ -380,6 +380,11 @@ export function ProductFormDialog({
         }
         toast.success("Product updated");
       } else {
+        if (variants.some((variant) => !variant.label.trim())) {
+          setActiveTab("variants");
+          toast.error("Give every product option a name before creating.");
+          return;
+        }
         const body: CreateProductInput = {
           title: values.title,
           slug: values.slug || undefined,
@@ -408,7 +413,19 @@ export function ProductFormDialog({
           categoryIds: values.categoryIds,
           primaryCategoryId: values.primaryCategoryId,
         };
-        await api.post("/admin/products", body);
+        const created = await api.post<ProductDetail>("/admin/products", body);
+        productDetailsSaved = true;
+        if (variants.length > 0 && created?.id) {
+          await api.post<ProductDetail>(`/admin/products/${created.id}/variants`, {
+            id: created.id,
+            variants: variants.map((variant, index) => ({
+              ...variant,
+              label: variant.label.trim(),
+              image: variant.image?.trim() || undefined,
+              sortOrder: index,
+            })),
+          });
+        }
         toast.success("Product created");
       }
       onOpenChange(false);
@@ -475,7 +492,9 @@ export function ProductFormDialog({
                   </TabsTrigger>
                   <TabsTrigger value="media">Media</TabsTrigger>
                   <TabsTrigger value="categories">Categories</TabsTrigger>
-                  {isEdit && <TabsTrigger value="variants">Variants</TabsTrigger>}
+                  <TabsTrigger value="variants">
+                    Variants {variants.length > 0 && `(${variants.length})`}
+                  </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="basics" className="flex flex-col gap-4 pt-2">
@@ -1065,23 +1084,21 @@ export function ProductFormDialog({
                   )}
                 </TabsContent>
 
-                {isEdit && (
-                  <TabsContent value="variants" className="pt-2">
-                    {detail ? (
-                      <ProductVariantsEditor
-                        variants={variants}
-                        onChange={(nextVariants) => {
-                          setVariants(nextVariants);
-                          setVariantsDirty(true);
-                        }}
-                      />
-                    ) : (
-                      <p className="text-sm text-muted-foreground">
-                        Product options are unavailable because the product details could not be loaded.
-                      </p>
-                    )}
-                  </TabsContent>
-                )}
+                <TabsContent value="variants" className="pt-2">
+                  {isEdit && !detail ? (
+                    <p className="text-sm text-muted-foreground">
+                      Product options are unavailable because the product details could not be loaded.
+                    </p>
+                  ) : (
+                    <ProductVariantsEditor
+                      variants={variants}
+                      onChange={(nextVariants) => {
+                        setVariants(nextVariants);
+                        setVariantsDirty(true);
+                      }}
+                    />
+                  )}
+                </TabsContent>
               </Tabs>
 
               <DialogFooter>
