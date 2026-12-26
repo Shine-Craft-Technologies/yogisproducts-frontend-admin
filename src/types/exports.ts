@@ -64,6 +64,23 @@ export interface BackupJob extends Omit<ExportJob, "type"> {
   type: "full_backup";
 }
 
+export interface DriveBackupFile {
+  id: string;
+  name: string;
+  size: number | null;
+  createdTime: string;
+  webViewLink: string | null;
+}
+
+export interface GoogleDriveBackupsResponse {
+  configured: boolean;
+  folderId: string | null;
+  retentionCount: number;
+  schedule: string;
+  missingEnvVars: string[];
+  items: DriveBackupFile[];
+}
+
 export const EXPORT_TIMEFRAME_LABELS: Record<ExportTimeframeValue, string> = {
   week: "Past week",
   month: "Past month",

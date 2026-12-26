@@ -13,6 +13,9 @@ import {
   Archive,
   Info,
   CheckCircle2,
+  CloudUpload,
+  ExternalLink,
+  HardDrive,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -63,10 +66,24 @@ import {
   EXPORT_TYPE_LABELS,
   EXPORT_TIMEFRAME_LABELS,
   type BackupJob,
+  type DriveBackupFile,
   type ExportJob,
   type ExportJobTypeValue,
   type ExportTimeframeValue,
+  type GoogleDriveBackupsResponse,
 } from "@/types/exports";
+
+function formatBytes(bytes: number | null): string {
+  if (!bytes || bytes <= 0) return "—";
+  const units = ["B", "KB", "MB", "GB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
+}
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "https://api.ecom.rimuru.sbs";
 
@@ -289,20 +306,27 @@ export default function ExportsPage() {
 
   const [exportHistory, setExportHistory] = useState<ExportJob[]>([]);
   const [backupHistory, setBackupHistory] = useState<BackupJob[]>([]);
+  const [driveState, setDriveState] = useState<GoogleDriveBackupsResponse | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [backingUp, setBackingUp] = useState(false);
+  const [backingUpDrive, setBackingUpDrive] = useState(false);
+  const [deletingDriveId, setDeletingDriveId] = useState<string | null>(null);
 
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
   async function loadHistory(showLoading = false) {
     if (showLoading) setLoadingHistory(true);
     try {
-      const [exports, backups] = await Promise.all([
+      const [exports, backups, drive] = await Promise.all([
         api.get<PaginatedResult<ExportJob>>("/admin/exports", { page: 1, pageSize: 15 }),
         api.get<PaginatedResult<BackupJob>>("/admin/backups", { page: 1, pageSize: 15 }),
+        api
+          .get<GoogleDriveBackupsResponse>("/admin/backups/google-drive")
+          .catch(() => null),
       ]);
       setExportHistory(exports.items);
       setBackupHistory(backups.items);
+      if (drive) setDriveState(drive);
 
       // Check if any job is currently in progress
       const hasActiveJobs =
@@ -358,6 +382,32 @@ export default function ExportsPage() {
       toast.error(err instanceof ApiError ? err.message : "Failed to queue backup");
     } finally {
       setBackingUp(false);
+    }
+  }
+
+  async function runDriveBackup() {
+    setBackingUpDrive(true);
+    try {
+      await api.post("/admin/backups/google-drive", {});
+      toast.success("Weekly Google Drive backup queued! Oldest backup beyond the 5-week limit will be pruned after upload.");
+      void loadHistory(false);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Failed to queue Google Drive backup");
+    } finally {
+      setBackingUpDrive(false);
+    }
+  }
+
+  async function handleDeleteDriveFile(fileId: string) {
+    setDeletingDriveId(fileId);
+    try {
+      await api.delete(`/admin/backups/google-drive/${fileId}`);
+      toast.success("Backup deleted from Google Drive");
+      void loadHistory(false);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Failed to delete Drive backup");
+    } finally {
+      setDeletingDriveId(null);
     }
   }
 
@@ -450,6 +500,175 @@ export default function ExportsPage() {
             {backingUp ? "Generating Backup..." : "Create Full System Backup (.ZIP)"}
           </Button>
         </CardFooter>
+      </Card>
+
+      {/* Weekly Google Drive Backup (5-Week Rolling Retention) */}
+      <Card className="shadow-sm">
+        <CardHeader className="flex flex-wrap flex-row items-start justify-between gap-4 pb-3">
+          <div className="flex items-start gap-3">
+            <div className="rounded-xl bg-muted p-2.5 text-foreground">
+              <HardDrive className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="text-base font-semibold">
+                  Weekly Google Drive Backup
+                </CardTitle>
+                {driveState?.configured ? (
+                  <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+                    Connected
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                    Awaiting Credentials
+                  </Badge>
+                )}
+              </div>
+              <CardDescription className="mt-1">
+                Automatically uploads every week (cron:{" "}
+                <code className="font-mono text-xs bg-muted px-1 py-0.5 rounded">
+                  {driveState?.schedule ?? "0 3 * * 0"}
+                </code>
+                ) and keeps the latest{" "}
+                <strong>{driveState?.retentionCount ?? 5} weekly backups</strong>. When backup #
+                {(driveState?.retentionCount ?? 5) + 1} is uploaded, the oldest one is automatically removed.
+              </CardDescription>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={runDriveBackup}
+            disabled={backingUpDrive || !driveState?.configured}
+            className="gap-2 shrink-0"
+          >
+            {backingUpDrive ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <CloudUpload className="h-4 w-4" />
+            )}
+            {backingUpDrive ? "Uploading..." : "Backup to Drive Now"}
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {loadingHistory ? (
+            <TableLoadingSkeleton rows={3} />
+          ) : !driveState?.configured ? (
+            <div className="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">
+                Google Drive credentials are not configured yet.
+              </p>
+              <p className="mt-1 text-xs">
+                Once the client provides the OAuth credentials, add these environment variables to{" "}
+                <code className="font-mono bg-muted px-1 py-0.5 rounded">.env.prod</code> and restart{" "}
+                <code className="font-mono bg-muted px-1 py-0.5 rounded">admin-bff</code>:
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {(driveState?.missingEnvVars ?? [
+                  "GOOGLE_DRIVE_CLIENT_ID",
+                  "GOOGLE_DRIVE_CLIENT_SECRET",
+                  "GOOGLE_DRIVE_REFRESH_TOKEN",
+                  "GOOGLE_DRIVE_BACKUP_FOLDER_ID",
+                ]).map((key) => (
+                  <code
+                    key={key}
+                    className="rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-foreground"
+                  >
+                    {key}
+                  </code>
+                ))}
+              </div>
+            </div>
+          ) : driveState.items.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Connected to Google Drive, but no weekly backup files have been uploaded yet.
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Archive Name</TableHead>
+                  <TableHead>Size</TableHead>
+                  <TableHead>Uploaded</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {driveState.items.map((file: DriveBackupFile) => (
+                  <TableRow key={file.id}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2">
+                        <Archive className="h-4 w-4 text-primary shrink-0" />
+                        <span className="truncate max-w-[300px]">{file.name}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {formatBytes(file.size)}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {new Date(file.createdTime).toLocaleString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {file.webViewLink && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 gap-1 text-xs"
+                            asChild
+                          >
+                            <a href={file.webViewLink} target="_blank" rel="noreferrer">
+                              <ExternalLink className="h-3.5 w-3.5" /> Open
+                            </a>
+                          </Button>
+                        )}
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                              disabled={deletingDriveId === file.id}
+                            >
+                              {deletingDriveId === file.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-3.5 w-3.5" />
+                              )}
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete Backup from Google Drive?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This will permanently delete <span className="font-mono text-xs">{file.name}</span> from your Google Drive backup folder.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                onClick={() => void handleDeleteDriveFile(file.id)}
+                              >
+                                Delete from Drive
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
       </Card>
 
       {/* Exports & Reports Grid */}
