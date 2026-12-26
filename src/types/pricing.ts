@@ -36,6 +36,7 @@ export interface DiscountCampaign {
 export interface CommerceConfig {
   freeShippingThreshold: number;
   paidShippingFee: number;
+  shippingFeePerKg?: number;
   platformFee: number;
   expressFee: number | null;
 }
@@ -75,6 +76,7 @@ export type UpdateDiscountCampaignInput = Partial<CreateDiscountCampaignInput>;
 export interface UpdateCommerceConfigInput {
   freeShippingThreshold?: number;
   paidShippingFee?: number;
+  shippingFeePerKg?: number;
   platformFee?: number;
   expressFee?: number;
 }

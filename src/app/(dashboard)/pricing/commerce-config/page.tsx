@@ -26,6 +26,7 @@ import type { CommerceConfig } from "@/types/pricing";
 const configSchema = z.object({
   freeShippingThreshold: z.number().min(0, "Must be 0 or more"),
   paidShippingFee: z.number().min(0, "Must be 0 or more"),
+  shippingFeePerKg: z.number().min(0, "Must be 0 or more"),
   platformFee: z.number().min(0, "Must be 0 or more"),
   expressFee: z.number().min(0).optional(),
 });
@@ -36,6 +37,7 @@ function toFormValues(config: CommerceConfig): ConfigFormValues {
   return {
     freeShippingThreshold: config.freeShippingThreshold,
     paidShippingFee: config.paidShippingFee,
+    shippingFeePerKg: config.shippingFeePerKg ?? 50,
     platformFee: config.platformFee,
     expressFee: config.expressFee ?? undefined,
   };
@@ -51,6 +53,7 @@ export default function CommerceConfigPage() {
     defaultValues: {
       freeShippingThreshold: 0,
       paidShippingFee: 0,
+      shippingFeePerKg: 50,
       platformFee: 0,
       expressFee: undefined,
     },
@@ -156,6 +159,28 @@ export default function CommerceConfigPage() {
                           onChange={(e) => field.onChange(e.target.valueAsNumber)}
                         />
                       </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="shippingFeePerKg"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Shipping fee per KG (₹)</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min={0}
+                          step="any"
+                          value={field.value}
+                          onChange={(e) => field.onChange(e.target.valueAsNumber)}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Rate charged per kilogram (rounded up to the next KG) when products have weight set.
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
