@@ -322,7 +322,7 @@ export default function ExportsPage() {
     try {
       const [exports, backups, drive] = await Promise.all([
         api.get<PaginatedResult<ExportJob>>("/admin/exports", { page: 1, pageSize: 15 }),
-        api.get<PaginatedResult<BackupJob>>("/admin/backups", { page: 1, pageSize: 15 }),
+        api.get<PaginatedResult<BackupJob>>("/admin/backups", { page: 1, pageSize: 5 }),
         api
           .get<GoogleDriveBackupsResponse>("/admin/backups/google-drive")
           .catch(() => null),
@@ -768,10 +768,12 @@ export default function ExportsPage() {
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <div>
               <CardTitle className="text-base font-semibold">Full System Backup Archives</CardTitle>
-              <CardDescription>Master ZIP files stored on VPS disk</CardDescription>
+              <CardDescription>
+                Weekly VPS backups (rolling max {driveState?.retentionCount ?? 5} files; oldest removed when #{(driveState?.retentionCount ?? 5) + 1} completes)
+              </CardDescription>
             </div>
-            <Badge variant="secondary" className="font-mono text-xs">
-              {backupHistory.length} files
+            <Badge variant="secondary" className="font-mono text-xs shrink-0">
+              {backupHistory.length} / {driveState?.retentionCount ?? 5} files
             </Badge>
           </CardHeader>
           <CardContent>
