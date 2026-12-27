@@ -16,6 +16,7 @@ import {
   CloudUpload,
   ExternalLink,
   HardDrive,
+  Settings2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -60,6 +61,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, ApiError, type PaginatedResult } from "@/lib/api-client";
 import { getAuthState } from "@/store/auth";
+import { DriveConfigSheet } from "./drive-config-sheet";
 import {
   EXPORT_JOB_TYPE_VALUES,
   EXPORT_TIMEFRAME_VALUES,
@@ -311,6 +313,7 @@ export default function ExportsPage() {
   const [backingUp, setBackingUp] = useState(false);
   const [backingUpDrive, setBackingUpDrive] = useState(false);
   const [deletingDriveId, setDeletingDriveId] = useState<string | null>(null);
+  const [driveConfigOpen, setDriveConfigOpen] = useState(false);
 
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -516,7 +519,7 @@ export default function ExportsPage() {
                 </CardTitle>
                 {driveState?.configured ? (
                   <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
-                    Connected
+                    Connected ({driveState.source === "database" ? "DB" : "Env"})
                   </Badge>
                 ) : (
                   <Badge variant="outline" className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400">
@@ -535,49 +538,63 @@ export default function ExportsPage() {
               </CardDescription>
             </div>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={runDriveBackup}
-            disabled={backingUpDrive || !driveState?.configured}
-            className="gap-2 shrink-0"
-          >
-            {backingUpDrive ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <CloudUpload className="h-4 w-4" />
-            )}
-            {backingUpDrive ? "Uploading..." : "Backup to Drive Now"}
-          </Button>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDriveConfigOpen(true)}
+              className="gap-1.5"
+            >
+              <Settings2 className="h-4 w-4" /> Configure
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={runDriveBackup}
+              disabled={backingUpDrive || !driveState?.configured}
+              className="gap-2"
+            >
+              {backingUpDrive ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CloudUpload className="h-4 w-4" />
+              )}
+              {backingUpDrive ? "Uploading..." : "Backup to Drive Now"}
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           {loadingHistory ? (
             <TableLoadingSkeleton rows={3} />
           ) : !driveState?.configured ? (
-            <div className="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">
-                Google Drive credentials are not configured yet.
-              </p>
-              <p className="mt-1 text-xs">
-                Once the client provides the OAuth credentials, add these environment variables to{" "}
-                <code className="font-mono bg-muted px-1 py-0.5 rounded">.env.prod</code> and restart{" "}
-                <code className="font-mono bg-muted px-1 py-0.5 rounded">admin-bff</code>:
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {(driveState?.missingEnvVars ?? [
-                  "GOOGLE_DRIVE_CLIENT_ID",
-                  "GOOGLE_DRIVE_CLIENT_SECRET",
-                  "GOOGLE_DRIVE_REFRESH_TOKEN",
-                  "GOOGLE_DRIVE_BACKUP_FOLDER_ID",
-                ]).map((key) => (
-                  <code
-                    key={key}
-                    className="rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-foreground"
-                  >
-                    {key}
-                  </code>
-                ))}
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+              <div>
+                <p className="font-medium text-foreground">
+                  Google Drive credentials are not configured yet.
+                </p>
+                <p className="mt-1 text-xs">
+                  Click <strong className="text-foreground">Configure</strong> to paste the OAuth Client ID, Secret, Refresh Token, and Folder ID. They will be stored AES-256-GCM encrypted in the database.
+                </p>
+                {driveState?.missingFields && driveState.missingFields.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {driveState.missingFields.map((key) => (
+                      <code
+                        key={key}
+                        className="rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-foreground"
+                      >
+                        {key}
+                      </code>
+                    ))}
+                  </div>
+                )}
               </div>
+              <Button
+                size="sm"
+                onClick={() => setDriveConfigOpen(true)}
+                className="gap-1.5 shrink-0"
+              >
+                <Settings2 className="h-4 w-4" /> Configure Google Drive
+              </Button>
             </div>
           ) : driveState.items.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
@@ -796,6 +813,12 @@ export default function ExportsPage() {
           )}
         </CardContent>
       </Card>
+      <DriveConfigSheet
+        open={driveConfigOpen}
+        onOpenChange={setDriveConfigOpen}
+        driveState={driveState}
+        onSaved={() => loadHistory(false)}
+      />
     </div>
   );
 }

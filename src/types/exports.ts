@@ -74,11 +74,26 @@ export interface DriveBackupFile {
 
 export interface GoogleDriveBackupsResponse {
   configured: boolean;
+  source: "database" | "env";
+  updatedAt: string | null;
+  clientId: string | null;
   folderId: string | null;
   retentionCount: number;
   schedule: string;
-  missingEnvVars: string[];
+  hasClientId: boolean;
+  hasClientSecret: boolean;
+  hasRefreshToken: boolean;
+  missingFields: string[];
   items: DriveBackupFile[];
+}
+
+export interface GoogleDriveTestResult {
+  ok: boolean;
+  source: "database" | "env";
+  folderId: string | null;
+  retentionCount: number;
+  fileCount?: number;
+  error?: string;
 }
 
 export const EXPORT_TIMEFRAME_LABELS: Record<ExportTimeframeValue, string> = {
