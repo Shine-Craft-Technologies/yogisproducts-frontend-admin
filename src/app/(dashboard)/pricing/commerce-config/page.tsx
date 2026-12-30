@@ -149,7 +149,7 @@ export default function CommerceConfigPage() {
                   name="paidShippingFee"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Paid shipping fee</FormLabel>
+                      <FormLabel>Paid shipping fee (flat fallback)</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -159,6 +159,9 @@ export default function CommerceConfigPage() {
                           onChange={(e) => field.onChange(e.target.valueAsNumber)}
                         />
                       </FormControl>
+                      <FormDescription>
+                        Used only when products in the cart have no weight set and order is below the free shipping threshold.
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { toast } from "sonner";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { Loader2, ShieldCheck, Leaf } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -91,16 +91,52 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
-          <CardTitle className="text-xl">Bothivanam Admin</CardTitle>
-          <CardDescription>
-            {tempToken
-              ? "Enter the 6-digit code from your authenticator app"
-              : "Sign in with your admin or staff account"}
-          </CardDescription>
-        </CardHeader>
+    <div className="grid min-h-svh lg:grid-cols-2 bg-background">
+      {/* Brand Cover Panel (desktop) */}
+      <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-amber-950 via-stone-900 to-emerald-950 p-12 text-amber-50">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/20 ring-1 ring-amber-400/40">
+            <Leaf className="h-6 w-6 text-amber-300" />
+          </div>
+          <div>
+            <p className="font-serif text-xl font-semibold tracking-tight text-white">Bothivanam</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-amber-200/80">Admin Console</p>
+          </div>
+        </div>
+
+        <div className="max-w-md space-y-4">
+          <h1 className="font-serif text-4xl font-semibold leading-tight text-white">
+            Sound, stillness &amp; sacred commerce.
+          </h1>
+          <p className="text-sm leading-relaxed text-amber-100/80">
+            Manage catalog products, shoppable scenes, curated kits, GST invoicing, orders, and storefront campaigns from one calm workspace.
+          </p>
+        </div>
+
+        <p className="text-xs text-amber-200/60">
+          © {new Date().getFullYear()} Bothivanam · Restricted admin access
+        </p>
+      </div>
+
+      {/* Login Form Panel */}
+      <div className="flex items-center justify-center p-6 sm:p-10 bg-muted/30">
+        <div className="w-full max-w-sm space-y-6">
+          <div className="flex flex-col items-center gap-2 lg:hidden">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/15 ring-1 ring-primary/30">
+              <Leaf className="h-6 w-6 text-primary" />
+            </div>
+            <p className="font-serif text-xl font-semibold tracking-tight">Bothivanam</p>
+          </div>
+
+          <Card className="w-full shadow-sm">
+            <CardHeader className="text-center">
+              <CardTitle className="text-xl">Bothivanam Admin</CardTitle>
+              <CardDescription>
+                {tempToken
+                  ? "Enter the 6-digit code from your authenticator app"
+                  : "Sign in with your admin or staff account"}
+              </CardDescription>
+            </CardHeader>
         <CardContent>
           {tempToken ? (
             <div className="flex flex-col items-center gap-4">
@@ -186,6 +222,8 @@ export default function LoginPage() {
           )}
         </CardContent>
       </Card>
+        </div>
+      </div>
     </div>
   );
 }
