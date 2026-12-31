@@ -342,7 +342,24 @@ function OrderDetailBody({
         </div>
 
         {/* Cancellation & Manual Refund Card */}
-        {order.status === "CANCELLED" && (
+        {order.status === "CANCELLED" && !order.paidAt && (
+          <div className="rounded-xl border border-slate-500/30 bg-slate-500/10 p-4">
+            <div className="flex items-start gap-2 text-foreground">
+              <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 text-muted-foreground" />
+              <div>
+                <p className="text-sm font-semibold">Order Cancelled — No Payment Received</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Reason: {order.cancelReason ?? "Cancelled before payment"}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  This order was never paid, so there is nothing to refund.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {order.status === "CANCELLED" && order.paidAt && (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-3">
             <div className="flex items-start gap-2 text-amber-700 dark:text-amber-300">
               <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
